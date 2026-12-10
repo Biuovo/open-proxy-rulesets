@@ -61,190 +61,20 @@ install_tools
 echo "Using mihomo: $($MH -v | head -n1)"
 echo "Using sing-box: $($SB version | head -n1)"
 
-# Source mapping
-META_GEOSITE=https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite
-META_GEOIP=https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geoip
-DUSTIN=https://raw.githubusercontent.com/DustinWin/domain-list-custom/domains
-
-# DustinWin fused domain rules.
-fetch "$WORKDIR/CN.list" "$DUSTIN/cn.list"
-fetch "$WORKDIR/GlobalMedia.list" "$DUSTIN/media.list"
-fetch "$WORKDIR/Proxy.list" "$DUSTIN/proxy.list"
-fetch "$WORKDIR/AppleCN.list" "$DUSTIN/apple-cn.list"
-fetch "$WORKDIR/GamesCN.list" "$DUSTIN/games-cn.list"
-fetch "$WORKDIR/Private.list" "$DUSTIN/private.list"
-fetch "$WORKDIR/AI.list" "$DUSTIN/ai.list"
-fetch "$WORKDIR/Ads.list" "$DUSTIN/ads.list"
-fetch "$WORKDIR/Download.list" "$DUSTIN/trackerslist.list"
-fetch "$WORKDIR/Speedtest.list" "$DUSTIN/networktest.list"
-fetch "$WORKDIR/YouTube.list" "$DUSTIN/youtube.list"
-fetch "$WORKDIR/TikTok.list" "$DUSTIN/tiktok.list"
-
-# MetaCubeX fills categories not provided by DustinWin.
-fetch "$WORKDIR/TelegramIP.list" "$META_GEOIP/telegram.list"
-fetch "$WORKDIR/Telegram.list" "$META_GEOSITE/telegram.list"
-fetch "$WORKDIR/ChinaMedia.list" "$META_GEOSITE/category-media-cn.list"
-fetch "$WORKDIR/CategoryPorn.list" "$META_GEOSITE/category-porn.list"
-fetch "$WORKDIR/PrivateIP.raw" "$META_GEOIP/private.list"
-fetch "$WORKDIR/Google.list" "$META_GEOSITE/google.list"
-fetch "$WORKDIR/GitHub.list" "$META_GEOSITE/github.list"
-fetch "$WORKDIR/Twitter.list" "$META_GEOSITE/twitter.list"
-
-# CNIP intentionally keeps nekolsd as its upstream source.
-fetch "$WORKDIR/CNIP.raw" https://raw.githubusercontent.com/nekolsd/geoip/release/text/cn.txt
-
 # Honk / V2Ray dat sources (MetaCubeX base + merged CN domains + nekolsd CNIP)
 fetch "$WORKDIR/meta-geosite.dat" https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/release/geosite.dat
 fetch "$WORKDIR/meta-geoip.dat" https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/release/geoip.dat
 fetch "$WORKDIR/ww-direct.list" https://raw.githubusercontent.com/wwqgtxx/clash-rules/release/direct.list
 fetch "$WORKDIR/cn-additional-list.txt" https://static-file-global.353355.xyz/rules/cn-additional-list.txt
-for f in Facebook Instagram Meta Discord Whatsapp; do
-  fetch "$WORKDIR/$f.list" "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/${f,,}.list"
-done
-cat "$WORKDIR"/Telegram.list "$WORKDIR"/Facebook.list "$WORKDIR"/Instagram.list "$WORKDIR"/Meta.list "$WORKDIR"/Discord.list "$WORKDIR"/Whatsapp.list "$WORKDIR"/Twitter.list | sort -u > "$WORKDIR/ForeignChat.list"
+fetch "$WORKDIR/CNIP.raw" https://raw.githubusercontent.com/nekolsd/geoip/release/text/cn.txt
 
-python3 - "$WORKDIR" <<'PY'
-from pathlib import Path
-import json, sys, ipaddress
-wd = Path(sys.argv[1])
+rm -rf honk mihomo sing-box surge
+mkdir -p honk \
+  mihomo/geosite mihomo/geoip \
+  sing-box/geosite sing-box/geoip \
+  surge/geosite surge/geoip
 
-def valid_domain(v):
-    if not v or v.startswith('http') or '/' in v and not v.startswith('*.'): return False
-    return True
-
-def clean_line(raw):
-    s=raw.strip()
-    if not s or s.startswith('#') or s.startswith('//') or s.startswith(';'):
-        return None
-    return s
-
-def parse_plain_domains(path):
-    d={'domain':[], 'domain_suffix':[], 'domain_keyword':[], 'ip_cidr':[]}
-    for raw in path.read_text(errors='ignore').splitlines():
-        line=clean_line(raw)
-        if not line: continue
-        if line.startswith('+.'):
-            val=line[2:]
-            if valid_domain(val): d['domain_suffix'].append(val)
-        elif line.startswith('.'):
-            val=line[1:]
-            if valid_domain(val): d['domain_suffix'].append(val)
-        elif valid_domain(line):
-            d['domain'].append(line)
-    return {k:sorted(set(v)) for k,v in d.items()}
-
-def parse_classical_domains(path):
-    d={'domain':[], 'domain_suffix':[], 'domain_keyword':[], 'ip_cidr':[]}
-    for raw in path.read_text(errors='ignore').splitlines():
-        line=clean_line(raw)
-        if not line: continue
-        parts=[p.strip() for p in line.split(',', 2)]
-        if len(parts)<2: continue
-        typ,val=parts[0].upper(),parts[1]
-        if typ=='DOMAIN' and valid_domain(val): d['domain'].append(val)
-        elif typ=='DOMAIN-SUFFIX' and valid_domain(val): d['domain_suffix'].append(val)
-        elif typ=='DOMAIN-KEYWORD' and val: d['domain_keyword'].append(val)
-    return {k:sorted(set(v)) for k,v in d.items()}
-
-def parse_plain_ip(path):
-    d={'domain':[], 'domain_suffix':[], 'domain_keyword':[], 'ip_cidr':[]}
-    for raw in path.read_text(errors='ignore').splitlines():
-        line=clean_line(raw)
-        if not line: continue
-        try:
-            d['ip_cidr'].append(str(ipaddress.ip_network(line, strict=False)))
-        except Exception:
-            pass
-    return {k:sorted(set(v)) for k,v in d.items()}
-
-def surge_ip_rule(cidr):
-    try:
-        net=ipaddress.ip_network(cidr, strict=False)
-        typ='IP-CIDR6' if net.version == 6 else 'IP-CIDR'
-    except Exception:
-        typ='IP-CIDR6' if ':' in cidr else 'IP-CIDR'
-    return f'{typ},{cidr},no-resolve'
-
-def write_outputs(name, parsed):
-    rule={k:v for k,v in parsed.items() if v}
-    (wd/f'{name}.json').write_text(json.dumps({'version':1,'rules':[rule] if rule else []}, ensure_ascii=False, separators=(',',':')))
-    domains=[]
-    for v in parsed.get('domain',[]): domains.append(v)
-    for v in parsed.get('domain_suffix',[]): domains.append('.'+v)
-    for v in parsed.get('domain_keyword',[]): domains.append('keyword:'+v)
-    domain_text='\n'.join(sorted(set(domains)))
-    (wd/f'{name}.domain.txt').write_text(domain_text + ('\n' if domain_text else ''))
-    surge=[]
-    for v in parsed.get('domain',[]): surge.append(f'DOMAIN,{v}')
-    for v in parsed.get('domain_suffix',[]): surge.append(f'DOMAIN-SUFFIX,{v}')
-    for v in parsed.get('domain_keyword',[]): surge.append(f'DOMAIN-KEYWORD,{v}')
-    for v in parsed.get('ip_cidr',[]): surge.append(surge_ip_rule(v))
-    surge_text='\n'.join(sorted(set(surge)))
-    (wd/f'{name}.surge.list').write_text(surge_text + ('\n' if surge_text else ''))
-    cidrs=parsed.get('ip_cidr',[])
-    ip_text='\n'.join(cidrs)
-    (wd/f'{name}.ip.txt').write_text(ip_text + ('\n' if ip_text else ''))
-
-plain_domain_names=['ChinaMedia','ForeignChat','Telegram','CategoryPorn','Google','GitHub','Twitter']
-for n in plain_domain_names:
-    write_outputs(n, parse_plain_domains(wd/f'{n}.list'))
-classical_domain_names=['CN','GlobalMedia','Proxy','AppleCN','GamesCN','Private','AI','Ads','Download','Speedtest','YouTube','TikTok']
-for n in classical_domain_names:
-    write_outputs(n, parse_classical_domains(wd/f'{n}.list'))
-write_outputs('TelegramIP', parse_plain_ip(wd/'TelegramIP.list'))
-
-cidrs=[]
-for raw in (wd/'CNIP.raw').read_text().splitlines():
-    line=raw.strip()
-    if not line or line.startswith('#'): continue
-    try: ipaddress.ip_network(line, strict=False); cidrs.append(line)
-    except Exception: pass
-cidrs=sorted(set(cidrs))
-(wd/'CNIP.json').write_text(json.dumps({'version':1,'rules':[{'ip_cidr':cidrs}]}, separators=(',',':')))
-ip_text='\n'.join(cidrs)
-(wd/'CNIP.ip.txt').write_text(ip_text + ('\n' if ip_text else ''))
-(wd/'CNIP.domain.txt').write_text('')
-(wd/'CNIP.surge.list').write_text('\n'.join(surge_ip_rule(x) for x in cidrs) + ('\n' if cidrs else ''))
-
-privateip=[]
-for raw in (wd/'PrivateIP.raw').read_text().splitlines():
-    line=raw.strip()
-    if not line or line.startswith('#'): continue
-    try: ipaddress.ip_network(line, strict=False); privateip.append(line)
-    except Exception: pass
-privateip=sorted(set(privateip))
-(wd/'PrivateIP.json').write_text(json.dumps({'version':1,'rules':[{'ip_cidr':privateip}]}, separators=(',',':')))
-privateip_text='\n'.join(privateip)
-(wd/'PrivateIP.ip.txt').write_text(privateip_text + ('\n' if privateip_text else ''))
-(wd/'PrivateIP.domain.txt').write_text('')
-(wd/'PrivateIP.surge.list').write_text('\n'.join(surge_ip_rule(x) for x in privateip) + ('\n' if privateip else ''))
-PY
-
-rm -rf mihomo sing-box surge
-mkdir -p mihomo sing-box surge
-for name in CN Telegram TelegramIP ChinaMedia GlobalMedia ForeignChat Proxy AppleCN GamesCN CategoryPorn Private AI Ads Download Speedtest Google YouTube GitHub TikTok Twitter; do
-cp "$WORKDIR/$name.surge.list" "surge/$name.list"
-  if [ -s "$WORKDIR/$name.domain.txt" ]; then
-    $MH convert-ruleset domain text "$WORKDIR/$name.domain.txt" "mihomo/$name.mrs"
-  elif [ -s "$WORKDIR/$name.ip.txt" ]; then
-    $MH convert-ruleset ipcidr text "$WORKDIR/$name.ip.txt" "mihomo/$name.mrs"
-  else
-    echo "Warning: $name has no convertible mihomo rules" >&2
-    : > "mihomo/$name.mrs.skip"
-  fi
-  $SB rule-set compile -o "$PWD/sing-box/$name.srs" "$WORKDIR/$name.json"
-  $SB rule-set decompile -o "$WORKDIR/$name.check.json" "$PWD/sing-box/$name.srs" >/dev/null
-done
-cp "$WORKDIR/CNIP.surge.list" surge/CNIP.list
-$MH convert-ruleset ipcidr text "$WORKDIR/CNIP.ip.txt" mihomo/CNIP.mrs
-$SB rule-set compile -o "$PWD/sing-box/CNIP.srs" "$WORKDIR/CNIP.json"
-$SB rule-set decompile -o "$WORKDIR/CNIP.check.json" "$PWD/sing-box/CNIP.srs" >/dev/null
-cp "$WORKDIR/PrivateIP.surge.list" surge/PrivateIP.list
-$MH convert-ruleset ipcidr text "$WORKDIR/PrivateIP.ip.txt" mihomo/PrivateIP.mrs
-$SB rule-set compile -o "$PWD/sing-box/PrivateIP.srs" "$WORKDIR/PrivateIP.json"
-$SB rule-set decompile -o "$WORKDIR/PrivateIP.check.json" "$PWD/sing-box/PrivateIP.srs" >/dev/null
-
-mkdir -p honk
+EXPORT_DIR="$WORKDIR/export"
 GOTOOLCHAIN=auto go -C tools/datbuilder run . \
   -base-geosite "$WORKDIR/meta-geosite.dat" \
   -base-geoip "$WORKDIR/meta-geoip.dat" \
@@ -252,6 +82,65 @@ GOTOOLCHAIN=auto go -C tools/datbuilder run . \
   -cn-additional "$WORKDIR/cn-additional-list.txt" \
   -cn-ip "$WORKDIR/CNIP.raw" \
   -out-geosite "$PWD/honk/geosite.dat" \
-  -out-geoip "$PWD/honk/geoip.dat"
+  -out-geoip "$PWD/honk/geoip.dat" \
+  -export-dir "$EXPORT_DIR"
 
-sha256sum mihomo/*.mrs sing-box/*.srs surge/*.list honk/*.dat > SHA256SUMS
+export MH SB PWD
+JOBS=$(nproc 2>/dev/null || echo 4)
+
+# Surge (.list) synced directly from exported honk geosite & geoip
+cp -a "$EXPORT_DIR/surge/geosite/." surge/geosite/
+cp -a "$EXPORT_DIR/surge/geoip/." surge/geoip/
+
+# Mihomo (.mrs) compiled in parallel
+find "$EXPORT_DIR/mihomo_txt/geosite" -name '*.txt' -print0 | xargs -0 -P "$JOBS" -I{} sh -c '
+  f="{}"
+  name=$(basename "$f" .txt)
+  "$MH" convert-ruleset domain text "$f" "$PWD/mihomo/geosite/${name}.mrs"
+'
+find "$EXPORT_DIR/mihomo_txt/geoip" -name '*.txt' -print0 | xargs -0 -P "$JOBS" -I{} sh -c '
+  f="{}"
+  name=$(basename "$f" .txt)
+  "$MH" convert-ruleset ipcidr text "$f" "$PWD/mihomo/geoip/${name}.mrs"
+'
+
+# sing-box (.srs) compiled in parallel
+find "$EXPORT_DIR/singbox_json/geosite" -name '*.json' -print0 | xargs -0 -P "$JOBS" -I{} sh -c '
+  f="{}"
+  name=$(basename "$f" .json)
+  "$SB" rule-set compile -o "$PWD/sing-box/geosite/${name}.srs" "$f"
+'
+find "$EXPORT_DIR/singbox_json/geoip" -name '*.json' -print0 | xargs -0 -P "$JOBS" -I{} sh -c '
+  f="{}"
+  name=$(basename "$f" .json)
+  "$SB" rule-set compile -o "$PWD/sing-box/geoip/${name}.srs" "$f"
+'
+
+# Generate manifest of all synced rules & SHA256SUMS
+python3 - <<'PY'
+from pathlib import Path
+
+root = Path('.')
+geosite_names = sorted(p.stem for p in (root / 'sing-box' / 'geosite').glob('*.srs'))
+geoip_names = sorted(p.stem for p in (root / 'sing-box' / 'geoip').glob('*.srs'))
+
+lines = [
+    '# RULES',
+    '',
+    f'Synced from `honk/geosite.dat` ({len(geosite_names)} geosite rules) and `honk/geoip.dat` ({len(geoip_names)} geoip rules).',
+    '',
+    '- Honk: `honk/geosite.dat`, `honk/geoip.dat`',
+    '- Mihomo: `mihomo/geosite/<name>.mrs`, `mihomo/geoip/<name>.mrs`',
+    '- sing-box: `sing-box/geosite/<name>.srs`, `sing-box/geoip/<name>.srs`',
+    '- Surge: `surge/geosite/<name>.list`, `surge/geoip/<name>.list`',
+    '',
+    '## Geosite',
+    '',
+]
+lines.extend(f'- `{n}`' for n in geosite_names)
+lines.extend(['', '## GeoIP', ''])
+lines.extend(f'- `{n}`' for n in geoip_names)
+(root / 'RULES.md').write_text('\n'.join(lines) + '\n')
+PY
+
+LC_ALL=C find honk mihomo sing-box surge -type f | sort | xargs sha256sum > SHA256SUMS
