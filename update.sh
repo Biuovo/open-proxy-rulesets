@@ -92,6 +92,12 @@ fetch "$WORKDIR/Twitter.list" "$META_GEOSITE/twitter.list"
 
 # CNIP intentionally keeps nekolsd as its upstream source.
 fetch "$WORKDIR/CNIP.raw" https://raw.githubusercontent.com/nekolsd/geoip/release/text/cn.txt
+
+# Honk / V2Ray dat sources (MetaCubeX base + merged CN domains + nekolsd CNIP)
+fetch "$WORKDIR/meta-geosite.dat" https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/release/geosite.dat
+fetch "$WORKDIR/meta-geoip.dat" https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/release/geoip.dat
+fetch "$WORKDIR/ww-direct.list" https://raw.githubusercontent.com/wwqgtxx/clash-rules/release/direct.list
+fetch "$WORKDIR/cn-additional-list.txt" https://static-file-global.353355.xyz/rules/cn-additional-list.txt
 for f in Facebook Instagram Meta Discord Whatsapp; do
   fetch "$WORKDIR/$f.list" "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/${f,,}.list"
 done
@@ -238,4 +244,14 @@ $MH convert-ruleset ipcidr text "$WORKDIR/PrivateIP.ip.txt" mihomo/PrivateIP.mrs
 $SB rule-set compile -o "$PWD/sing-box/PrivateIP.srs" "$WORKDIR/PrivateIP.json"
 $SB rule-set decompile -o "$WORKDIR/PrivateIP.check.json" "$PWD/sing-box/PrivateIP.srs" >/dev/null
 
-sha256sum mihomo/*.mrs sing-box/*.srs surge/*.list > SHA256SUMS
+mkdir -p honk
+GOTOOLCHAIN=auto go -C tools/datbuilder run . \
+  -base-geosite "$WORKDIR/meta-geosite.dat" \
+  -base-geoip "$WORKDIR/meta-geoip.dat" \
+  -cn-direct "$WORKDIR/ww-direct.list" \
+  -cn-additional "$WORKDIR/cn-additional-list.txt" \
+  -cn-ip "$WORKDIR/CNIP.raw" \
+  -out-geosite "$PWD/honk/geosite.dat" \
+  -out-geoip "$PWD/honk/geoip.dat"
+
+sha256sum mihomo/*.mrs sing-box/*.srs surge/*.list honk/*.dat > SHA256SUMS
