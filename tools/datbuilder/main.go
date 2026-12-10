@@ -104,8 +104,16 @@ func exportGeositeCategory(domains []*routercommon.Domain, exportDir, name strin
 	wroteSB := false
 	wroteSurge := false
 
-	if len(domainText) > 0 {
-		if err := os.WriteFile(filepath.Join(exportDir, "mihomo_txt", "geosite", name+".txt"), []byte(strings.Join(domainText, "\n")+"\n"), 0644); err != nil {
+	mihomoRules := append([]string{}, domainText...)
+	for _, v := range kw {
+		mihomoRules = append(mihomoRules, "keyword:"+v)
+	}
+	for _, v := range regex {
+		mihomoRules = append(mihomoRules, "regexp:"+v)
+	}
+	sort.Strings(mihomoRules)
+	if len(mihomoRules) > 0 {
+		if err := os.WriteFile(filepath.Join(exportDir, "mihomo_txt", "geosite", name+".txt"), []byte(strings.Join(mihomoRules, "\n")+"\n"), 0644); err != nil {
 			panic(err)
 		}
 		wroteMH = true
