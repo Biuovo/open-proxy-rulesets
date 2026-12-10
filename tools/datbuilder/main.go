@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/netip"
 	"os"
+	"path/filepath"
 	"sort"
 	"strings"
 
@@ -41,7 +42,105 @@ func validDomain(v string) bool {
 	return true
 }
 
-func buildGeosite(basePath, directListPath, addListPath, outPath string) error {
+func jsonStrs(arr []string) string {
+	out := make([]string, len(arr))
+	for i, s := range arr {
+		s = strings.ReplaceAll(s, `\`, `\\`)
+		s = strings.ReplaceAll(s, `"`, `\"`)
+		out[i] = `"` + s + `"`
+	}
+	return strings.Join(out, ",")
+}
+
+func exportGeositeCategory(domains []*routercommon.Domain, exportDir, name string) (bool, bool, bool) {
+	var domainText, surgeText []string
+	var exact, suffix, kw, regex []string
+	seenExact := map[string]bool{}
+	seenSuffix := map[string]bool{}
+	seenKw := map[string]bool{}
+	seenRegex := map[string]bool{}
+
+	for _, d := range domains {
+		v := d.Value
+		switch d.Type {
+		case routercommon.Domain_RootDomain:
+			v = strings.ToLower(v)
+			if !seenSuffix[v] {
+				seenSuffix[v] = true
+				suffix = append(suffix, v)
+				domainText = append(domainText, "."+v)
+				surgeText = append(surgeText, "DOMAIN-SUFFIX,"+v)
+			}
+		case routercommon.Domain_Full:
+			v = strings.ToLower(v)
+			if !seenExact[v] {
+				seenExact[v] = true
+				exact = append(exact, v)
+				domainText = append(domainText, v)
+				surgeText = append(surgeText, "DOMAIN,"+v)
+			}
+		case routercommon.Domain_Plain:
+			if !seenKw[v] {
+				seenKw[v] = true
+				kw = append(kw, v)
+				surgeText = append(surgeText, "DOMAIN-KEYWORD,"+v)
+			}
+		case routercommon.Domain_Regex:
+			if !seenRegex[v] {
+				seenRegex[v] = true
+				regex = append(regex, v)
+			}
+		}
+	}
+
+	sort.Strings(domainText)
+	sort.Strings(surgeText)
+	sort.Strings(exact)
+	sort.Strings(suffix)
+	sort.Strings(kw)
+	sort.Strings(regex)
+
+	wroteMH := false
+	wroteSB := false
+	wroteSurge := false
+
+	if len(domainText) > 0 {
+		if err := os.WriteFile(filepath.Join(exportDir, "mihomo_txt", "geosite", name+".txt"), []byte(strings.Join(domainText, "\n")+"\n"), 0644); err != nil {
+			panic(err)
+		}
+		wroteMH = true
+	}
+	if len(surgeText) > 0 {
+		if err := os.WriteFile(filepath.Join(exportDir, "surge", "geosite", name+".list"), []byte(strings.Join(surgeText, "\n")+"\n"), 0644); err != nil {
+			panic(err)
+		}
+		wroteSurge = true
+	}
+
+	var parts []string
+	if len(exact) > 0 {
+		parts = append(parts, fmt.Sprintf(`"domain":[%s]`, jsonStrs(exact)))
+	}
+	if len(suffix) > 0 {
+		parts = append(parts, fmt.Sprintf(`"domain_suffix":[%s]`, jsonStrs(suffix)))
+	}
+	if len(kw) > 0 {
+		parts = append(parts, fmt.Sprintf(`"domain_keyword":[%s]`, jsonStrs(kw)))
+	}
+	if len(regex) > 0 {
+		parts = append(parts, fmt.Sprintf(`"domain_regex":[%s]`, jsonStrs(regex)))
+	}
+	if len(parts) > 0 {
+		js := fmt.Sprintf(`{"version":1,"rules":[{%s}]}`, strings.Join(parts, ","))
+		if err := os.WriteFile(filepath.Join(exportDir, "singbox_json", "geosite", name+".json"), []byte(js), 0644); err != nil {
+			panic(err)
+		}
+		wroteSB = true
+	}
+	return wroteMH, wroteSB, wroteSurge
+}
+
+func buildGeosite(basePath, directListPath, addListPath, outPath, exportDir string) error {
 	gsBytes, err := os.ReadFile(basePath)
 	if err != nil {
 		return err
@@ -153,10 +252,47 @@ func buildGeosite(basePath, directListPath, addListPath, outPath string) error {
 		return err
 	}
 	fmt.Printf("Built geosite.dat: %d entries, CN=%d domains (root=%d, full=%d)\n", len(gsList.Entry), len(cnDomains), len(roots), len(fulls))
+
+	if exportDir != "" {
+		mhCount, sbCount, surgeCount := 0, 0, 0
+		for _, e := range gsList.Entry {
+			name := strings.ToLower(e.CountryCode)
+			m, s, u := exportGeositeCategory(e.Domain, exportDir, name)
+			if m {
+				mhCount++
+			}
+			if s {
+				sbCount++
+			}
+			if u {
+				surgeCount++
+			}
+			byAttr := map[string][]*routercommon.Domain{}
+			for _, d := range e.Domain {
+				for _, a := range d.Attribute {
+					k := strings.ToLower(a.Key)
+					byAttr[k] = append(byAttr[k], d)
+				}
+			}
+			for k, doms := range byAttr {
+				m, s, u := exportGeositeCategory(doms, exportDir, name+"@"+k)
+				if m {
+					mhCount++
+				}
+				if s {
+					sbCount++
+				}
+				if u {
+					surgeCount++
+				}
+			}
+		}
+		fmt.Printf("Exported geosite rules: mihomo_txt=%d, singbox_json=%d, surge=%d\n", mhCount, sbCount, surgeCount)
+	}
 	return nil
 }
 
-func buildGeoip(basePath, cnIPPath, outPath string) error {
+func buildGeoip(basePath, cnIPPath, outPath, exportDir string) error {
 	giBytes, err := os.ReadFile(basePath)
 	if err != nil {
 		return err
@@ -214,6 +350,42 @@ func buildGeoip(basePath, cnIPPath, outPath string) error {
 		return err
 	}
 	fmt.Printf("Built geoip.dat: %d entries, CN=%d cidrs\n", len(giList.Entry), len(cnCidrs))
+
+	if exportDir != "" {
+		giCount := 0
+		for _, e := range giList.Entry {
+			name := strings.ToLower(e.CountryCode)
+			var cidrs, surge []string
+			for _, c := range e.Cidr {
+				addr, ok := netip.AddrFromSlice(c.Ip)
+				if !ok {
+					continue
+				}
+				s := netip.PrefixFrom(addr, int(c.Prefix)).String()
+				cidrs = append(cidrs, s)
+				if addr.Is6() {
+					surge = append(surge, "IP-CIDR6,"+s+",no-resolve")
+				} else {
+					surge = append(surge, "IP-CIDR,"+s+",no-resolve")
+				}
+			}
+			if len(cidrs) == 0 {
+				continue
+			}
+			giCount++
+			if err := os.WriteFile(filepath.Join(exportDir, "mihomo_txt", "geoip", name+".txt"), []byte(strings.Join(cidrs, "\n")+"\n"), 0644); err != nil {
+				return err
+			}
+			if err := os.WriteFile(filepath.Join(exportDir, "surge", "geoip", name+".list"), []byte(strings.Join(surge, "\n")+"\n"), 0644); err != nil {
+				return err
+			}
+			js := fmt.Sprintf(`{"version":1,"rules":[{"ip_cidr":[%s]}]}`, jsonStrs(cidrs))
+			if err := os.WriteFile(filepath.Join(exportDir, "singbox_json", "geoip", name+".json"), []byte(js), 0644); err != nil {
+				return err
+			}
+		}
+		fmt.Printf("Exported geoip rules: %d categories\n", giCount)
+	}
 	return nil
 }
 
@@ -223,14 +395,27 @@ func main() {
 	directList := flag.String("cn-direct", "", "wwqgtxx direct.list")
 	addList := flag.String("cn-additional", "", "cn-additional-list.txt")
 	cnIP := flag.String("cn-ip", "", "nekolsd cn.txt")
-	outGS := flag.String("out-geosite", "mihomo/geosite.dat", "output geosite.dat")
-	outGI := flag.String("out-geoip", "mihomo/geoip.dat", "output geoip.dat")
+	outGS := flag.String("out-geosite", "honk/geosite.dat", "output geosite.dat")
+	outGI := flag.String("out-geoip", "honk/geoip.dat", "output geoip.dat")
+	exportDir := flag.String("export-dir", "", "optional directory to export per-category mihomo/singbox/surge sources")
 	flag.Parse()
 
-	if err := buildGeosite(*baseGS, *directList, *addList, *outGS); err != nil {
+	if *exportDir != "" {
+		for _, sub := range []string{
+			"mihomo_txt/geosite", "mihomo_txt/geoip",
+			"singbox_json/geosite", "singbox_json/geoip",
+			"surge/geosite", "surge/geoip",
+		} {
+			if err := os.MkdirAll(filepath.Join(*exportDir, sub), 0755); err != nil {
+				panic(err)
+			}
+		}
+	}
+
+	if err := buildGeosite(*baseGS, *directList, *addList, *outGS, *exportDir); err != nil {
 		panic(err)
 	}
-	if err := buildGeoip(*baseGI, *cnIP, *outGI); err != nil {
+	if err := buildGeoip(*baseGI, *cnIP, *outGI, *exportDir); err != nil {
 		panic(err)
 	}
 }
