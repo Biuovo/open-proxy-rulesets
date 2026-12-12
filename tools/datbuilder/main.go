@@ -52,7 +52,14 @@ func jsonStrs(arr []string) string {
 	return strings.Join(out, ",")
 }
 
+var commonGeosite = map[string]bool{
+ "ads":true,"category-ads-all":true,"category-media":true,"category-dev":true,"category-games-cn":true,"category-ai-!cn":true,"category-porn":true,
+ "alibaba":true,"tencent":true,"bytedance":true,"bilibili-cdn":true,"baidu":true,"jd":true,"huawei":true,"apple":true,"google":true,"youtube":true, "github":true,"onedrive":true,"microsoft":true,"telegram":true,"tiktok":true,"steam":true,"speedtest":true,"netflix":true,"disney":true,"spotify":true,"facebook":true,"instagram":true,"reddit":true,"discord":true,"whatsapp":true,"openai":true,"claude":true,"amazon":true,"cloudflare":true,"cn":true,"geolocation-!cn":true,"apple@cn":true,"microsoft@cn":true,"steam@cn":true,
+}
+var commonGeoIP = map[string]bool{"cn":true,"telegram":true,"private":true,"us":true,"jp":true,"hh":true,"tw":true,"sg":true}
+
 func exportGeositeCategory(domains []*routercommon.Domain, exportDir, name string) (bool, bool, bool) {
+	if !commonGeosite[name] { return false, false, false }
 	var domainText, surgeText []string
 	var exact, suffix, kw, regex []string
 	seenExact := map[string]bool{}
@@ -363,6 +370,7 @@ func buildGeoip(basePath, cnIPPath, outPath, exportDir string) error {
 		giCount := 0
 		for _, e := range giList.Entry {
 			name := strings.ToLower(e.CountryCode)
+			if !commonGeoIP[name] { continue }
 			var cidrs, surge []string
 			for _, c := range e.Cidr {
 				addr, ok := netip.AddrFromSlice(c.Ip)
