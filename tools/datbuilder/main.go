@@ -148,7 +148,7 @@ func exportGeositeCategory(domains []*routercommon.Domain, exportDir, name strin
 	return wroteMH, wroteSB, wroteSurge
 }
 
-func buildGeosite(basePath, directListPath, addListPath, outPath, exportDir string) error {
+func buildGeosite(basePath, directListPath, addListPath, proxyListPath, outPath, exportDir string) error {
 	gsBytes, err := os.ReadFile(basePath)
 	if err != nil {
 		return err
@@ -236,6 +236,28 @@ func buildGeosite(basePath, directListPath, addListPath, outPath, exportDir stri
 			Value: v,
 		})
 	}
+
+	// Embed wwqgtxx proxy as its own geosite category; keep MetaCubeX geolocation-!cn untouched.
+	proxyLines, err := readNonEmptyLines(proxyListPath)
+	if err != nil { return fmt.Errorf("read proxy rule source: %w", err) }
+	proxyExact, proxySuffix := map[string]bool{}, map[string]bool{}
+	for _, line := range proxyLines {
+		line = strings.ToLower(strings.TrimSpace(line))
+		if strings.HasPrefix(line, "+.") { line = strings.TrimPrefix(line, "+."); if validDomain(line) { proxySuffix[line] = true }; continue }
+		if strings.HasPrefix(line, ".") { line = strings.TrimPrefix(line, "."); if validDomain(line) { proxySuffix[line] = true }; continue }
+		if validDomain(line) { proxyExact[line] = true }
+	}
+	for k := range proxySuffix { delete(proxyExact, k) }
+	roots, exact := make([]string,0,len(proxySuffix)), make([]string,0,len(proxyExact))
+	for k := range proxySuffix { roots=append(roots,k) }; for k := range proxyExact { exact=append(exact,k) }
+	sort.Strings(roots); sort.Strings(exact)
+	proxyDomains := make([]*routercommon.Domain,0,len(roots)+len(exact))
+	for _, v := range roots { proxyDomains=append(proxyDomains,&routercommon.Domain{Type:routercommon.Domain_RootDomain,Value:v}) }
+	for _, v := range exact { proxyDomains=append(proxyDomains,&routercommon.Domain{Type:routercommon.Domain_Full,Value:v}) }
+	foundProxy:=false
+	for _, entry:=range gsList.Entry { if strings.EqualFold(entry.CountryCode,"proxy") { entry.Domain=proxyDomains; foundProxy=true; break } }
+	if !foundProxy { gsList.Entry=append(gsList.Entry,&routercommon.GeoSite{CountryCode:"PROXY",Domain:proxyDomains}) }
+	fmt.Printf("Built geosite:proxy: %d domains\n",len(proxyDomains))
 
 	replaced := false
 	for _, e := range gsList.Entry {
@@ -402,6 +424,7 @@ func main() {
 	baseGS := flag.String("base-geosite", "", "MetaCubeX geosite.dat")
 	baseGI := flag.String("base-geoip", "", "MetaCubeX geoip.dat")
 	directList := flag.String("cn-direct", "", "wwqgtxx direct.list")
+	proxyList := flag.String("proxy-list", "", "wwqgtxx proxy.list")
 	addList := flag.String("cn-additional", "", "cn-additional-list.txt")
 	cnIP := flag.String("cn-ip", "", "nekolsd cn.txt")
 	outGS := flag.String("out-geosite", "honk/geosite.dat", "output geosite.dat")
@@ -421,7 +444,7 @@ func main() {
 		}
 	}
 
-	if err := buildGeosite(*baseGS, *directList, *addList, *outGS, *exportDir); err != nil {
+	if err := buildGeosite(*baseGS, *directList, *addList, *proxyList, *outGS, *exportDir); err != nil {
 		panic(err)
 	}
 	if err := buildGeoip(*baseGI, *cnIP, *outGI, *exportDir); err != nil {
