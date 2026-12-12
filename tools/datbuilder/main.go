@@ -53,13 +53,15 @@ func jsonStrs(arr []string) string {
 }
 
 var commonGeosite = map[string]bool{
- "ads":true,"category-ads-all":true,"category-media":true,"category-dev":true,"category-games-cn":true,"category-ai-!cn":true,"category-porn":true,"private":true,
- "alibaba":true,"tencent":true,"bytedance":true,"bilibili-cdn":true,"baidu":true,"jd":true,"huawei":true,"apple":true,"google":true,"youtube":true, "github":true,"onedrive":true,"microsoft":true,"telegram":true,"tiktok":true,"steam":true,"speedtest":true,"netflix":true,"disney":true,"spotify":true,"facebook":true,"instagram":true,"reddit":true,"discord":true,"whatsapp":true,"openai":true,"claude":true,"amazon":true,"cloudflare":true,"cn":true,"geolocation-!cn":true,"apple@cn":true,"microsoft@cn":true,"steam@cn":true,
+	"ads": true, "category-ads-all": true, "category-media": true, "category-dev": true, "category-games-cn": true, "category-ai-!cn": true, "category-porn": true, "private": true,
+	"alibaba": true, "tencent": true, "bytedance": true, "bilibili-cdn": true, "baidu": true, "jd": true, "huawei": true, "apple": true, "google": true, "youtube": true, "github": true, "onedrive": true, "microsoft": true, "telegram": true, "tiktok": true, "steam": true, "speedtest": true, "netflix": true, "disney": true, "spotify": true, "facebook": true, "instagram": true, "reddit": true, "discord": true, "whatsapp": true, "openai": true, "claude": true, "amazon": true, "cloudflare": true, "cn": true, "geolocation-!cn": true, "proxy": true, "apple@cn": true, "microsoft@cn": true, "steam@cn": true,
 }
-var commonGeoIP = map[string]bool{"cn":true,"telegram":true,"private":true,"us":true,"jp":true,"hh":true,"tw":true,"sg":true}
+var commonGeoIP = map[string]bool{"cn": true, "telegram": true, "private": true, "us": true, "jp": true, "hh": true, "tw": true, "sg": true}
 
 func exportGeositeCategory(domains []*routercommon.Domain, exportDir, name string) (bool, bool, bool) {
-	if !commonGeosite[name] { return false, false, false }
+	if !commonGeosite[name] {
+		return false, false, false
+	}
 	var domainText, surgeText []string
 	var exact, suffix, kw, regex []string
 	seenExact := map[string]bool{}
@@ -237,27 +239,62 @@ func buildGeosite(basePath, directListPath, addListPath, proxyListPath, outPath,
 		})
 	}
 
-	// Embed wwqgtxx proxy as its own geosite category; keep MetaCubeX geolocation-!cn untouched.
+	// Keep wwqgtxx proxy as its own geosite category in Honk's full DAT.
 	proxyLines, err := readNonEmptyLines(proxyListPath)
-	if err != nil { return fmt.Errorf("read proxy rule source: %w", err) }
-	proxyExact, proxySuffix := map[string]bool{}, map[string]bool{}
+	if err != nil {
+		return fmt.Errorf("read proxy rule source: %w", err)
+	}
+	proxyFull, proxySuffix := map[string]bool{}, map[string]bool{}
 	for _, line := range proxyLines {
 		line = strings.ToLower(strings.TrimSpace(line))
-		if strings.HasPrefix(line, "+.") { line = strings.TrimPrefix(line, "+."); if validDomain(line) { proxySuffix[line] = true }; continue }
-		if strings.HasPrefix(line, ".") { line = strings.TrimPrefix(line, "."); if validDomain(line) { proxySuffix[line] = true }; continue }
-		if validDomain(line) { proxyExact[line] = true }
+		if strings.HasPrefix(line, "+.") {
+			v := strings.TrimPrefix(line, "+.")
+			if validDomain(v) {
+				proxySuffix[v] = true
+			}
+		} else if strings.HasPrefix(line, ".") {
+			v := strings.TrimPrefix(line, ".")
+			if validDomain(v) {
+				proxySuffix[v] = true
+			}
+		} else if validDomain(line) {
+			proxyFull[line] = true
+		}
 	}
-	for k := range proxySuffix { delete(proxyExact, k) }
-	roots, exact := make([]string,0,len(proxySuffix)), make([]string,0,len(proxyExact))
-	for k := range proxySuffix { roots=append(roots,k) }; for k := range proxyExact { exact=append(exact,k) }
-	sort.Strings(roots); sort.Strings(exact)
-	proxyDomains := make([]*routercommon.Domain,0,len(roots)+len(exact))
-	for _, v := range roots { proxyDomains=append(proxyDomains,&routercommon.Domain{Type:routercommon.Domain_RootDomain,Value:v}) }
-	for _, v := range exact { proxyDomains=append(proxyDomains,&routercommon.Domain{Type:routercommon.Domain_Full,Value:v}) }
-	foundProxy:=false
-	for _, entry:=range gsList.Entry { if strings.EqualFold(entry.CountryCode,"proxy") { entry.Domain=proxyDomains; foundProxy=true; break } }
-	if !foundProxy { gsList.Entry=append(gsList.Entry,&routercommon.GeoSite{CountryCode:"PROXY",Domain:proxyDomains}) }
-	fmt.Printf("Built geosite:proxy: %d domains\n",len(proxyDomains))
+	for k := range proxySuffix {
+		delete(proxyFull, k)
+	}
+	proxyRoots, proxyExact := make([]string, 0, len(proxySuffix)), make([]string, 0, len(proxyFull))
+	for k := range proxySuffix {
+		proxyRoots = append(proxyRoots, k)
+	}
+	for k := range proxyFull {
+		proxyExact = append(proxyExact, k)
+	}
+	sort.Strings(proxyRoots)
+	sort.Strings(proxyExact)
+	proxyDomains := make([]*routercommon.Domain, 0, len(proxyRoots)+len(proxyExact))
+	for _, v := range proxyRoots {
+		proxyDomains = append(proxyDomains, &routercommon.Domain{Type: routercommon.Domain_RootDomain, Value: v})
+	}
+	for _, v := range proxyExact {
+		proxyDomains = append(proxyDomains, &routercommon.Domain{Type: routercommon.Domain_Full, Value: v})
+	}
+	if len(proxyDomains) == 0 {
+		return fmt.Errorf("proxy rule source contains no domains")
+	}
+	proxyReplaced := false
+	for _, entry := range gsList.Entry {
+		if strings.EqualFold(entry.CountryCode, "proxy") {
+			entry.Domain = proxyDomains
+			proxyReplaced = true
+			break
+		}
+	}
+	if !proxyReplaced {
+		gsList.Entry = append(gsList.Entry, &routercommon.GeoSite{CountryCode: "PROXY", Domain: proxyDomains})
+	}
+	fmt.Printf("Built geosite:proxy: %d domains\n", len(proxyDomains))
 
 	replaced := false
 	for _, e := range gsList.Entry {
@@ -385,7 +422,9 @@ func buildGeoip(basePath, cnIPPath, outPath, exportDir string) error {
 		giCount := 0
 		for _, e := range giList.Entry {
 			name := strings.ToLower(e.CountryCode)
-			if !commonGeoIP[name] { continue }
+			if !commonGeoIP[name] {
+				continue
+			}
 			var cidrs, surge []string
 			for _, c := range e.Cidr {
 				addr, ok := netip.AddrFromSlice(c.Ip)
