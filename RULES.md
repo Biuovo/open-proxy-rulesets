@@ -1,6 +1,6 @@
 # RULES
 
-Synced from `honk/geosite.dat` (39 geosite rules) and `honk/geoip.dat` (7 geoip rules).
+Synced from `honk/geosite.dat` (40 geosite rules) and `honk/geoip.dat` (7 geoip rules).
 
 - Honk: `honk/geosite.dat`, `honk/geoip.dat`
 - Mihomo: `mihomo/geosite/<name>.mrs`, `mihomo/geoip/<name>.mrs`
@@ -38,6 +38,7 @@ Synced from `honk/geosite.dat` (39 geosite rules) and `honk/geoip.dat` (7 geoip 
 - `netflix`
 - `onedrive`
 - `openai`
+- `private`
 - `reddit`
 - `speedtest`
 - `spotify`
