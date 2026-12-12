@@ -8,7 +8,11 @@ on:
 permissions:
   contents: write
 
-jobs:
+concurrency:
+  group: update-rule-sets
+  cancel-in-progress: false
+
+    jobs:
   update:
     runs-on: ubuntu-latest
     steps:
@@ -29,15 +33,10 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          
-          # 暂存所有修改（包括新创建的文件和删除的文件）
           git add -A
-          
-          # 检查整个工作区是否有变化
           if git diff --cached --quiet; then
             echo "No changes."
             exit 0
           fi
-          
-          git commit -m "Update rule sets"
+          git commit -m "Update curated rule sets"
           git push
