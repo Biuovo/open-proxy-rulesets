@@ -1,8 +1,9 @@
 # RULES
 
-Synced from `honk/geosite.dat` (40 geosite rules) and `honk/geoip.dat` (7 geoip rules).
+Synced from `honk/geosite.dat` (41 geosite rules) and `honk/geoip.dat` (7 geoip rules).
 
 - Honk: `honk/geosite.dat`, `honk/geoip.dat`
+- `geosite:proxy`: wwqgtxx/clash-rules `proxy.list`, also embedded in Honk `geosite.dat`.
 - Mihomo: `mihomo/geosite/<name>.mrs`, `mihomo/geoip/<name>.mrs`
 - sing-box: `sing-box/geosite/<name>.srs`, `sing-box/geoip/<name>.srs`
 - Surge: `surge/geosite/<name>.list`, `surge/geoip/<name>.list`
@@ -39,6 +40,7 @@ Synced from `honk/geosite.dat` (40 geosite rules) and `honk/geoip.dat` (7 geoip 
 - `onedrive`
 - `openai`
 - `private`
+- `proxy`
 - `reddit`
 - `speedtest`
 - `spotify`
