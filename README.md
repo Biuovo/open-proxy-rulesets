@@ -1,19 +1,19 @@
 # open-proxy-rulesets
 
-Unified proxy rulesets synced from `honk/geosite.dat` and `honk/geoip.dat` for **Honk**, **Mihomo**, **sing-box**, and **Surge**.
+Honk keeps the complete `geosite.dat` and `geoip.dat` databases. Mihomo, sing-box, and Surge publish a curated set of commonly used categories generated from those same Honk databases.
 
 ## Sources
 
-- [MetaCubeX/meta-rules-dat](https://github.com/MetaCubeX/meta-rules-dat): base `geosite.dat` and `geoip.dat` (all categories except `cn`).
-- [wwqgtxx/clash-rules](https://github.com/wwqgtxx/clash-rules) (`direct`) + `cn-additional-list`: merged into `geosite:cn`.
+- [MetaCubeX/meta-rules-dat](https://github.com/MetaCubeX/meta-rules-dat): full geosite/geoip base databases.
+- [wwqgtxx/clash-rules](https://github.com/wwqgtxx/clash-rules) `direct` + `cn-additional-list`: merged into `geosite:cn`.
 - [nekolsd/geoip](https://github.com/nekolsd/geoip): `geoip:cn`.
 
-## Generated outputs
+## Outputs
 
-- **Honk (`.dat`)**: `honk/geosite.dat`, `honk/geoip.dat`
-- **Mihomo (`.mrs`)**: `mihomo/geosite/<name>.mrs`, `mihomo/geoip/<name>.mrs`
-- **sing-box (`.srs`)**: `sing-box/geosite/<name>.srs`, `sing-box/geoip/<name>.srs`
-- **Surge (`.list`)**: `surge/geosite/<name>.list`, `surge/geoip/<name>.list`
-- **Rule index**: [RULES.md](./RULES.md)
+- Honk: complete `honk/geosite.dat`, `honk/geoip.dat`.
+- Mihomo: curated `mihomo/geosite/*.mrs`, `mihomo/geoip/*.mrs`.
+- sing-box: curated `sing-box/geosite/*.srs`, `sing-box/geoip/*.srs`.
+- Surge: curated `surge/geosite/*.list`, `surge/geoip/*.list`.
+- [RULES.md](RULES.md): exact published category list.
 
-Updated automatically every 24 hours.
+Updated daily by GitHub Actions.
