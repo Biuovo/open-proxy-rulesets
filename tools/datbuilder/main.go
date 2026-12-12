@@ -53,7 +53,7 @@ func jsonStrs(arr []string) string {
 }
 
 var commonGeosite = map[string]bool{
- "ads":true,"category-ads-all":true,"category-media":true,"category-dev":true,"category-games-cn":true,"category-ai-!cn":true,"category-porn":true,
+ "ads":true,"category-ads-all":true,"category-media":true,"category-dev":true,"category-games-cn":true,"category-ai-!cn":true,"category-porn":true,"private":true,
  "alibaba":true,"tencent":true,"bytedance":true,"bilibili-cdn":true,"baidu":true,"jd":true,"huawei":true,"apple":true,"google":true,"youtube":true, "github":true,"onedrive":true,"microsoft":true,"telegram":true,"tiktok":true,"steam":true,"speedtest":true,"netflix":true,"disney":true,"spotify":true,"facebook":true,"instagram":true,"reddit":true,"discord":true,"whatsapp":true,"openai":true,"claude":true,"amazon":true,"cloudflare":true,"cn":true,"geolocation-!cn":true,"apple@cn":true,"microsoft@cn":true,"steam@cn":true,
 }
 var commonGeoIP = map[string]bool{"cn":true,"telegram":true,"private":true,"us":true,"jp":true,"hh":true,"tw":true,"sg":true}
