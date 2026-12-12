@@ -67,6 +67,7 @@ fetch "$WORKDIR/meta-geoip.dat" https://raw.githubusercontent.com/MetaCubeX/meta
 fetch "$WORKDIR/ww-direct.list" https://raw.githubusercontent.com/wwqgtxx/clash-rules/release/direct.list
 fetch "$WORKDIR/cn-additional-list.txt" https://static-file-global.353355.xyz/rules/cn-additional-list.txt
 fetch "$WORKDIR/CNIP.raw" https://raw.githubusercontent.com/nekolsd/geoip/release/text/cn.txt
+fetch "$WORKDIR/ww-proxy.list" https://raw.githubusercontent.com/wwqgtxx/clash-rules/release/proxy.list
 
 rm -rf honk mihomo sing-box surge
 mkdir -p honk \
@@ -80,6 +81,7 @@ GOTOOLCHAIN=auto go -C tools/datbuilder run . \
   -base-geoip "$WORKDIR/meta-geoip.dat" \
   -cn-direct "$WORKDIR/ww-direct.list" \
   -cn-additional "$WORKDIR/cn-additional-list.txt" \
+  -proxy-list "$WORKDIR/ww-proxy.list" \
   -cn-ip "$WORKDIR/CNIP.raw" \
   -out-geosite "$PWD/honk/geosite.dat" \
   -out-geoip "$PWD/honk/geoip.dat" \
@@ -130,6 +132,7 @@ lines = [
     f'Synced from `honk/geosite.dat` ({len(geosite_names)} geosite rules) and `honk/geoip.dat` ({len(geoip_names)} geoip rules).',
     '',
     '- Honk: `honk/geosite.dat`, `honk/geoip.dat`',
+    '- `geosite:proxy`: wwqgtxx/clash-rules `proxy.list`, also embedded in Honk `geosite.dat`.',
     '- Mihomo: `mihomo/geosite/<name>.mrs`, `mihomo/geoip/<name>.mrs`',
     '- sing-box: `sing-box/geosite/<name>.srs`, `sing-box/geoip/<name>.srs`',
     '- Surge: `surge/geosite/<name>.list`, `surge/geoip/<name>.list`',
