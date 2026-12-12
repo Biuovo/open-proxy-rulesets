@@ -1,6 +1,6 @@
 # open-proxy-rulesets
 
-Honk keeps the complete `geosite.dat` and `geoip.dat` databases. Mihomo, sing-box, and Surge publish a curated set of commonly used categories generated from those same Honk databases.
+Honk keeps the complete `geosite.dat` and `geoip.dat` databases. Mihomo, sing-box, and Surge publish a curated set of commonly used categories generated from those same Honk databases. The `proxy` category from wwqgtxx/clash-rules and MetaCubeX `geolocation-!cn` are separate geosite categories, both included in Honk DAT and client rule formats.
 
 ## Sources
 
