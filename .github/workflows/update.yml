@@ -12,7 +12,7 @@ concurrency:
   group: update-rule-sets
   cancel-in-progress: false
 
-    jobs:
+jobs:
   update:
     runs-on: ubuntu-latest
     steps:
