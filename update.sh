@@ -68,9 +68,11 @@ fetch "$WORKDIR/ww-direct.list" https://raw.githubusercontent.com/wwqgtxx/clash-
 fetch "$WORKDIR/cn-additional-list.txt" https://static-file-global.353355.xyz/rules/cn-additional-list.txt
 fetch "$WORKDIR/CNIP.raw" https://raw.githubusercontent.com/nekolsd/geoip/release/text/cn.txt
 fetch "$WORKDIR/ww-proxy.list" https://raw.githubusercontent.com/wwqgtxx/clash-rules/release/proxy.list
+fetch "$WORKDIR/quixotic-rule-set.tar.gz" "https://codeload.github.com/QuixoticHeart/rule-set/tar.gz/refs/heads/ruleset"
 
-rm -rf honk mihomo sing-box surge
+rm -rf egern honk mihomo sing-box surge
 mkdir -p honk \
+  egern \
   mihomo/geosite mihomo/geoip \
   sing-box/geosite sing-box/geoip \
   surge/geosite surge/geoip
@@ -89,6 +91,13 @@ GOTOOLCHAIN=auto go -C tools/datbuilder run . \
 
 export MH SB PWD
 JOBS=$(nproc 2>/dev/null || echo 4)
+
+# Egern (.yaml): mirror QuixoticHeart/rule-set's native Egern rule sets.
+# Keep this repository's own CN domain and CN IP outputs instead of upstream's.
+mkdir -p "$WORKDIR/quixotic-rule-set"
+tar -xzf "$WORKDIR/quixotic-rule-set.tar.gz" -C "$WORKDIR/quixotic-rule-set" --strip-components=1
+cp -a "$WORKDIR/quixotic-rule-set/egern/." egern/
+rm -f egern/cn.yaml egern/cncidr.yaml egern/cncidr-resolve.yaml
 
 # Surge (.list) synced directly from exported honk geosite & geoip
 cp -a "$EXPORT_DIR/surge/geosite/." surge/geosite/
@@ -125,17 +134,19 @@ from pathlib import Path
 root = Path('.')
 geosite_names = sorted(p.stem for p in (root / 'sing-box' / 'geosite').glob('*.srs'))
 geoip_names = sorted(p.stem for p in (root / 'sing-box' / 'geoip').glob('*.srs'))
+egern_names = sorted(p.stem for p in (root / 'egern').glob('*.yaml'))
 
 lines = [
     '# RULES',
     '',
-    f'Synced from `honk/geosite.dat` ({len(geosite_names)} geosite rules) and `honk/geoip.dat` ({len(geoip_names)} geoip rules).',
+    f'Synced from `honk/geosite.dat` ({len(geosite_names)} geosite rules), `honk/geoip.dat` ({len(geoip_names)} geoip rules), and {len(egern_names)} native Egern rules.',
     '',
     '- Honk: `honk/geosite.dat`, `honk/geoip.dat`',
     '- `geosite:proxy`: wwqgtxx/clash-rules `proxy.list`, also embedded in Honk `geosite.dat`.',
     '- Mihomo: `mihomo/geosite/<name>.mrs`, `mihomo/geoip/<name>.mrs`',
     '- sing-box: `sing-box/geosite/<name>.srs`, `sing-box/geoip/<name>.srs`',
     '- Surge: `surge/geosite/<name>.list`, `surge/geoip/<name>.list`',
+    '- Egern: `egern/<name>.yaml` (QuixoticHeart native YAML; excludes `cn`, `cncidr`, and `cncidr-resolve`)',
     '',
     '## Geosite',
     '',
@@ -143,7 +154,9 @@ lines = [
 lines.extend(f'- `{n}`' for n in geosite_names)
 lines.extend(['', '## GeoIP', ''])
 lines.extend(f'- `{n}`' for n in geoip_names)
+lines.extend(['', '## Egern', ''])
+lines.extend(f'- `{n}`' for n in egern_names)
 (root / 'RULES.md').write_text('\n'.join(lines) + '\n')
 PY
 
-LC_ALL=C find honk mihomo sing-box surge -type f | sort | xargs sha256sum > SHA256SUMS
+LC_ALL=C find egern honk mihomo sing-box surge -type f | sort | xargs sha256sum > SHA256SUMS
