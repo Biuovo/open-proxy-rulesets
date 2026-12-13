@@ -72,6 +72,29 @@ fetch "$WORKDIR/quixotic-rule-set.tar.gz" "https://codeload.github.com/QuixoticH
 mkdir -p "$WORKDIR/quixotic-rule-set"
 tar -xzf "$WORKDIR/quixotic-rule-set.tar.gz" -C "$WORKDIR/quixotic-rule-set" --strip-components=1
 
+QX_SRC="$WORKDIR/quixotic-rule-set"
+QX="$WORKDIR/quixotic-curated"
+GEOSITE_KEEP="adrules ai apns apple apple-cn apple-proxy apple-tv bilibili cdn cn crypto disney douyin ecommerce forum games games-cn gfw gits google googlefcm hbo httpdns hulu microsoft microsoft-cn netflix onedrive paypal primevideo private proxy socialmedia socialmedia-cn speedtest spotify telegram tiktok tld-proxy twitch youtube category-media category-porn cloudflare"
+GEOIP_KEEP="apple bilibili cn ecommerce games google googlefcm netflix private socialmedia socialmedia-cn spotify telegram twitch youtube"
+mkdir -p "$QX/meta/domain" "$QX/meta/ipcidr" "$QX/surge" "$QX/singbox/version5" "$QX/egern"
+for n in $GEOSITE_KEEP; do
+  for ext in list mrs; do
+    if [ -f "$QX_SRC/meta/domain/$n.$ext" ]; then cp "$QX_SRC/meta/domain/$n.$ext" "$QX/meta/domain/"; fi
+  done
+  if [ -f "$QX_SRC/surge/$n.list" ]; then cp "$QX_SRC/surge/$n.list" "$QX/surge/"; fi
+  if [ -f "$QX_SRC/egern/$n.yaml" ]; then cp "$QX_SRC/egern/$n.yaml" "$QX/egern/"; fi
+done
+for n in $GEOIP_KEEP; do
+  for ext in list mrs; do
+    if [ -f "$QX_SRC/meta/ipcidr/$n.$ext" ]; then cp "$QX_SRC/meta/ipcidr/$n.$ext" "$QX/meta/ipcidr/"; fi
+  done
+done
+for n in $GEOSITE_KEEP $GEOIP_KEEP; do
+  for ext in json srs; do
+    if [ -f "$QX_SRC/singbox/version5/$n.$ext" ]; then cp "$QX_SRC/singbox/version5/$n.$ext" "$QX/singbox/version5/"; fi
+  done
+done
+
 rm -rf egern honk mihomo sing-box surge
 mkdir -p honk \
   egern \
@@ -87,7 +110,7 @@ GOTOOLCHAIN=auto go -C tools/datbuilder run . \
   -cn-additional "$WORKDIR/cn-additional-list.txt" \
   -proxy-list "$WORKDIR/ww-proxy.list" \
   -cn-ip "$WORKDIR/CNIP.raw" \
-  -quixotic-meta "$WORKDIR/quixotic-rule-set/meta" \
+  -quixotic-meta "$QX/meta" \
   -out-geosite "$PWD/honk/geosite.dat" \
   -out-geoip "$PWD/honk/geoip.dat" \
   -export-dir "$EXPORT_DIR"
@@ -294,7 +317,7 @@ cp -a "$BASE/singbox-split/geoip/." "$PWD/sing-box/geoip/"
 cp -a "$BASE/surge/." "$PWD/surge/"
 cp -a "$BASE/egern/." "$PWD/egern/"
 
-QX="$WORKDIR/quixotic-rule-set"
+QX="$WORKDIR/quixotic-curated"
 # QuixoticHeart wins for every overlapping category.
 for f in "$QX/meta/domain/"*.list; do
   n=$(basename "$f" .list)
@@ -383,8 +406,9 @@ singbox_names = sorted(p.stem for p in (root / 'sing-box' / 'version5').glob('*.
 lines = [
     '# RULES',
     '',
-    'QuixoticHeart/rule-set is the primary source. Curated MetaCubeX categories supplement names not provided by QuixoticHeart. `cn`, `cncidr`/`cnip`, and `proxy` retain the existing generated sources.',
-    '- Merge order: current exceptions > QuixoticHeart > MetaCubeX supplement.',
+    'The published set is intentionally curated. QuixoticHeart/rule-set is primary; a small MetaCubeX set supplies category-media, category-porn, telegram, and cloudflare. `cn`, `cncidr`/`cnip`, and `proxy` retain the existing generated sources.',
+    '- Merge order: current exceptions > QuixoticHeart > curated MetaCubeX supplement.',
+    '- GeoIP is limited to CN, Telegram, private, and common proxied/media categories.',
     '',
     '- Honk/DAE: `honk/geosite.dat` and `honk/geoip.dat`, using the QuixoticHeart-primary and MetaCubeX-supplement merge.',
     '- Mihomo: MRS only at `mihomo/geosite/<name>.mrs` and `mihomo/geoip/<name>.mrs`; merged categories',
