@@ -260,13 +260,18 @@ cp "$CURRENT/egern/cncidr.yaml" "$PWD/egern/cncidr.yaml"
 cp "$CURRENT/egern/cncidr-resolve.yaml" "$PWD/egern/cncidr-resolve.yaml"
 cp "$CURRENT/egern/proxy.yaml" "$PWD/egern/proxy.yaml"
 
+# Mihomo output is MRS-only. MRS cannot encode PROCESS-NAME, DOMAIN-KEYWORD,
+# DOMAIN-WILDCARD, or DOMAIN-REGEX, so only domain/ipcidr rule portions are kept.
+find "$PWD/mihomo" -type f ! -name '*.mrs' -delete
+find "$PWD/mihomo" -type d -empty -delete
+
 
 # Generate manifest of all synced rules & SHA256SUMS
 python3 - <<'PY'
 from pathlib import Path
 
 root = Path('.')
-mihomo_names = sorted(p.stem for p in (root / 'mihomo').glob('*.list'))
+mihomo_names = sorted({p.stem for p in (root / 'mihomo' / 'geosite').glob('*.mrs')} | {p.stem for p in (root / 'mihomo' / 'geoip').glob('*.mrs')})
 egern_names = sorted(p.stem for p in (root / 'egern').glob('*.yaml'))
 surge_names = sorted(p.stem for p in (root / 'surge').glob('*.list'))
 singbox_names = sorted(p.stem for p in (root / 'sing-box' / 'version5').glob('*.srs'))
@@ -277,7 +282,8 @@ lines = [
     'All client rule sets use QuixoticHeart/rule-set as the source of truth, except `cn`, `cncidr`/`cnip`, and `proxy`, which retain the existing generated sources.',
     '',
     '- Honk: complete `honk/geosite.dat`, `honk/geoip.dat` (existing local aggregate)',
-    '- Mihomo: `mihomo/<name>.list`, `mihomo/geosite/<name>.mrs`, `mihomo/geoip/<name>.mrs`, `mihomo/classical/<name>.list`',
+    '- Mihomo: MRS only at `mihomo/geosite/<name>.mrs` and `mihomo/geoip/<name>.mrs`',
+    '- Mihomo MRS supports domain/ipcidr rules only; DOMAIN-KEYWORD, DOMAIN-WILDCARD, DOMAIN-REGEX, and PROCESS-NAME portions are not published in the MRS-only tree.',
     '- sing-box: `sing-box/version5/<name>.json`, `sing-box/version5/<name>.srs`',
     '- Surge: `surge/<name>.list`',
     '- Egern: `egern/<name>.yaml`',
