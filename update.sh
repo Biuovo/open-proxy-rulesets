@@ -92,12 +92,10 @@ GOTOOLCHAIN=auto go -C tools/datbuilder run . \
 export MH SB PWD
 JOBS=$(nproc 2>/dev/null || echo 4)
 
-# Egern (.yaml): mirror QuixoticHeart/rule-set's native Egern rule sets.
-# Keep this repository's own CN domain and CN IP outputs instead of upstream's.
+# Extract the upstream published rule sets. cn, cncidr/cnip, and proxy
+# are generated from this repository's existing pipeline below.
 mkdir -p "$WORKDIR/quixotic-rule-set"
 tar -xzf "$WORKDIR/quixotic-rule-set.tar.gz" -C "$WORKDIR/quixotic-rule-set" --strip-components=1
-cp -a "$WORKDIR/quixotic-rule-set/egern/." egern/
-rm -f egern/cn.yaml egern/cncidr.yaml egern/cncidr-resolve.yaml
 
 # Surge (.list) synced directly from exported honk geosite & geoip
 cp -a "$EXPORT_DIR/surge/geosite/." surge/geosite/
@@ -127,33 +125,173 @@ find "$EXPORT_DIR/singbox_json/geoip" -name '*.json' -print0 | xargs -0 -P "$JOB
   "$SB" rule-set compile -o "$PWD/sing-box/geoip/${name}.srs" "$f"
 '
 
+CURRENT="$WORKDIR/current-exceptions"
+mkdir -p "$CURRENT/mihomo/geosite" "$CURRENT/mihomo/geoip" \
+  "$CURRENT/sing-box/geosite" "$CURRENT/sing-box/geoip" \
+  "$CURRENT/surge" "$CURRENT/egern"
+
+# Snapshot only the three categories that keep the existing data source.
+cp "$PWD/mihomo/geosite/cn.mrs" "$CURRENT/mihomo/geosite/cn.mrs"
+cp "$PWD/mihomo/geosite/proxy.mrs" "$CURRENT/mihomo/geosite/proxy.mrs"
+cp "$PWD/mihomo/geoip/cn.mrs" "$CURRENT/mihomo/geoip/cn.mrs"
+cp "$EXPORT_DIR/mihomo_txt/geosite/cn.txt" "$CURRENT/mihomo/geosite/cn.list"
+cp "$EXPORT_DIR/mihomo_txt/geosite/proxy.txt" "$CURRENT/mihomo/geosite/proxy.list"
+cp "$EXPORT_DIR/mihomo_txt/geoip/cn.txt" "$CURRENT/mihomo/geoip/cn.list"
+
+cp "$PWD/sing-box/geosite/cn.srs" "$CURRENT/sing-box/geosite/cn.srs"
+cp "$PWD/sing-box/geosite/proxy.srs" "$CURRENT/sing-box/geosite/proxy.srs"
+cp "$PWD/sing-box/geoip/cn.srs" "$CURRENT/sing-box/geoip/cn.srs"
+cp "$EXPORT_DIR/singbox_json/geosite/cn.json" "$CURRENT/sing-box/geosite/cn.json"
+cp "$EXPORT_DIR/singbox_json/geosite/proxy.json" "$CURRENT/sing-box/geosite/proxy.json"
+cp "$EXPORT_DIR/singbox_json/geoip/cn.json" "$CURRENT/sing-box/geoip/cn.json"
+
+cp "$PWD/surge/geosite/cn.list" "$CURRENT/surge/cn.list"
+cp "$PWD/surge/geosite/proxy.list" "$CURRENT/surge/proxy.list"
+cp "$PWD/surge/geoip/cn.list" "$CURRENT/surge/cncidr.list"
+sed 's/,no-resolve$//' "$CURRENT/surge/cncidr.list" > "$CURRENT/surge/cncidr-resolve.list"
+
+# Convert the preserved Sing-box JSON rules to Egern native YAML.
+python3 - "$CURRENT" <<'PY'
+import json
+import sys
+from pathlib import Path
+
+current = Path(sys.argv[1])
+outdir = current / "egern"
+outdir.mkdir(parents=True, exist_ok=True)
+
+def as_egern(source, destination, no_resolve=False):
+    data = json.loads((current / "sing-box" / source).read_text())
+    sections = {}
+    for rule in data.get("rules", []):
+        mapping = {
+            "domain": "domain_set",
+            "domain_suffix": "domain_suffix_set",
+            "domain_keyword": "domain_keyword_set",
+            "domain_regex": "domain_regex_set",
+            "ip_cidr": "ip_cidr_set",
+        }
+        for key, section in mapping.items():
+            sections.setdefault(section, set()).update(rule.get(key, []))
+    ip4, ip6 = set(), set()
+    for cidr in sections.pop("ip_cidr_set", set()):
+        (ip6 if ":" in cidr else ip4).add(cidr)
+    if ip4:
+        sections["ip_cidr_set"] = ip4
+    if ip6:
+        sections["ip_cidr6_set"] = ip6
+    lines = ["no_resolve: true"] if no_resolve else []
+    order = ["domain_set", "domain_suffix_set", "domain_keyword_set", "domain_regex_set", "ip_cidr_set", "ip_cidr6_set"]
+    for section in order:
+        values = sorted(sections.get(section, []))
+        if not values:
+            continue
+        lines.append(section + ":")
+        lines.extend("- " + json.dumps(value, ensure_ascii=False) for value in values)
+    (outdir / destination).write_text("\n".join(lines) + "\n")
+
+as_egern("geosite/cn.json", "cn.yaml")
+as_egern("geosite/proxy.json", "proxy.yaml")
+as_egern("geoip/cn.json", "cncidr.yaml", no_resolve=True)
+as_egern("geoip/cn.json", "cncidr-resolve.yaml", no_resolve=False)
+PY
+
+# Rebuild every format in the upstream rule-set layout.
+rm -rf "$PWD/egern" "$PWD/mihomo" "$PWD/sing-box" "$PWD/surge"
+mkdir -p "$PWD/mihomo/geosite" "$PWD/mihomo/geoip" "$PWD/mihomo/classical" \
+  "$PWD/sing-box/version5" "$PWD/sing-box/geosite" "$PWD/sing-box/geoip" \
+  "$PWD/surge/geosite" "$PWD/surge/geoip" "$PWD/egern"
+
+QX="$WORKDIR/quixotic-rule-set"
+cp -a "$QX/meta/domain/." "$PWD/mihomo/geosite/"
+cp -a "$QX/meta/ipcidr/." "$PWD/mihomo/geoip/"
+cp -a "$QX/meta/classical/." "$PWD/mihomo/classical/"
+cp -a "$QX/meta/"*.list "$PWD/mihomo/"
+rm -f "$PWD/mihomo/geosite/cn."* "$PWD/mihomo/geosite/proxy."* \
+  "$PWD/mihomo/geoip/cn."* "$PWD/mihomo/geoip/proxy."* \
+  "$PWD/mihomo/cn.list" "$PWD/mihomo/cncidr.list" \
+  "$PWD/mihomo/cncidr-resolve.list" "$PWD/mihomo/proxy.list"
+cp "$CURRENT/mihomo/geosite/cn.mrs" "$PWD/mihomo/geosite/cn.mrs"
+cp "$CURRENT/mihomo/geosite/cn.list" "$PWD/mihomo/geosite/cn.list"
+cp "$CURRENT/mihomo/geosite/proxy.mrs" "$PWD/mihomo/geosite/proxy.mrs"
+cp "$CURRENT/mihomo/geosite/proxy.list" "$PWD/mihomo/geosite/proxy.list"
+cp "$CURRENT/mihomo/geoip/cn.mrs" "$PWD/mihomo/geoip/cn.mrs"
+cp "$CURRENT/mihomo/geoip/cn.list" "$PWD/mihomo/geoip/cn.list"
+cp "$CURRENT/surge/cn.list" "$PWD/mihomo/cn.list"
+cp "$CURRENT/surge/cncidr.list" "$PWD/mihomo/cncidr.list"
+cp "$CURRENT/surge/cncidr-resolve.list" "$PWD/mihomo/cncidr-resolve.list"
+cp "$CURRENT/surge/proxy.list" "$PWD/mihomo/proxy.list"
+
+cp -a "$QX/surge/." "$PWD/surge/"
+rm -f "$PWD/surge/cn.list" "$PWD/surge/cncidr.list" \
+  "$PWD/surge/cncidr-resolve.list" "$PWD/surge/proxy.list"
+cp "$CURRENT/surge/cn.list" "$PWD/surge/cn.list"
+cp "$CURRENT/surge/cncidr.list" "$PWD/surge/cncidr.list"
+cp "$CURRENT/surge/cncidr-resolve.list" "$PWD/surge/cncidr-resolve.list"
+cp "$CURRENT/surge/proxy.list" "$PWD/surge/proxy.list"
+# Preserve the previous split-path URLs for the three current exception categories.
+cp "$CURRENT/surge/cn.list" "$PWD/surge/geosite/cn.list"
+cp "$CURRENT/surge/proxy.list" "$PWD/surge/geosite/proxy.list"
+cp "$CURRENT/surge/cncidr.list" "$PWD/surge/geoip/cn.list"
+
+cp -a "$QX/singbox/version5/." "$PWD/sing-box/version5/"
+rm -f "$PWD/sing-box/version5/cn.json" "$PWD/sing-box/version5/cn.srs" \
+  "$PWD/sing-box/version5/cncidr.json" "$PWD/sing-box/version5/cncidr.srs" \
+  "$PWD/sing-box/version5/proxy.json" "$PWD/sing-box/version5/proxy.srs"
+cp "$CURRENT/sing-box/geosite/cn.json" "$PWD/sing-box/version5/cn.json"
+cp "$CURRENT/sing-box/geosite/cn.srs" "$PWD/sing-box/version5/cn.srs"
+cp "$CURRENT/sing-box/geosite/proxy.json" "$PWD/sing-box/version5/proxy.json"
+cp "$CURRENT/sing-box/geosite/proxy.srs" "$PWD/sing-box/version5/proxy.srs"
+cp "$CURRENT/sing-box/geoip/cn.json" "$PWD/sing-box/version5/cncidr.json"
+cp "$CURRENT/sing-box/geoip/cn.srs" "$PWD/sing-box/version5/cncidr.srs"
+# Preserve the previous split-path URLs for the current exceptions.
+cp "$CURRENT/sing-box/geosite/cn.json" "$PWD/sing-box/geosite/cn.json"
+cp "$CURRENT/sing-box/geosite/cn.srs" "$PWD/sing-box/geosite/cn.srs"
+cp "$CURRENT/sing-box/geosite/proxy.json" "$PWD/sing-box/geosite/proxy.json"
+cp "$CURRENT/sing-box/geosite/proxy.srs" "$PWD/sing-box/geosite/proxy.srs"
+cp "$CURRENT/sing-box/geoip/cn.json" "$PWD/sing-box/geoip/cn.json"
+cp "$CURRENT/sing-box/geoip/cn.srs" "$PWD/sing-box/geoip/cn.srs"
+
+cp -a "$QX/egern/." "$PWD/egern/"
+rm -f "$PWD/egern/cn.yaml" "$PWD/egern/cncidr.yaml" \
+  "$PWD/egern/cncidr-resolve.yaml" "$PWD/egern/proxy.yaml"
+cp "$CURRENT/egern/cn.yaml" "$PWD/egern/cn.yaml"
+cp "$CURRENT/egern/cncidr.yaml" "$PWD/egern/cncidr.yaml"
+cp "$CURRENT/egern/cncidr-resolve.yaml" "$PWD/egern/cncidr-resolve.yaml"
+cp "$CURRENT/egern/proxy.yaml" "$PWD/egern/proxy.yaml"
+
+
 # Generate manifest of all synced rules & SHA256SUMS
 python3 - <<'PY'
 from pathlib import Path
 
 root = Path('.')
-geosite_names = sorted(p.stem for p in (root / 'sing-box' / 'geosite').glob('*.srs'))
-geoip_names = sorted(p.stem for p in (root / 'sing-box' / 'geoip').glob('*.srs'))
+mihomo_names = sorted(p.stem for p in (root / 'mihomo').glob('*.list'))
 egern_names = sorted(p.stem for p in (root / 'egern').glob('*.yaml'))
+surge_names = sorted(p.stem for p in (root / 'surge').glob('*.list'))
+singbox_names = sorted(p.stem for p in (root / 'sing-box' / 'version5').glob('*.srs'))
 
 lines = [
     '# RULES',
     '',
-    f'Synced from `honk/geosite.dat` ({len(geosite_names)} geosite rules), `honk/geoip.dat` ({len(geoip_names)} geoip rules), and {len(egern_names)} native Egern rules.',
+    'All client rule sets use QuixoticHeart/rule-set as the source of truth, except `cn`, `cncidr`/`cnip`, and `proxy`, which retain the existing generated sources.',
     '',
-    '- Honk: `honk/geosite.dat`, `honk/geoip.dat`',
-    '- `geosite:proxy`: wwqgtxx/clash-rules `proxy.list`, also embedded in Honk `geosite.dat`.',
-    '- Mihomo: `mihomo/geosite/<name>.mrs`, `mihomo/geoip/<name>.mrs`',
-    '- sing-box: `sing-box/geosite/<name>.srs`, `sing-box/geoip/<name>.srs`',
-    '- Surge: `surge/geosite/<name>.list`, `surge/geoip/<name>.list`',
-    '- Egern: `egern/<name>.yaml` (QuixoticHeart native YAML; excludes `cn`, `cncidr`, and `cncidr-resolve`)',
+    '- Honk: complete `honk/geosite.dat`, `honk/geoip.dat` (existing local aggregate)',
+    '- Mihomo: `mihomo/<name>.list`, `mihomo/geosite/<name>.mrs`, `mihomo/geoip/<name>.mrs`, `mihomo/classical/<name>.list`',
+    '- sing-box: `sing-box/version5/<name>.json`, `sing-box/version5/<name>.srs`',
+    '- Surge: `surge/<name>.list`',
+    '- Egern: `egern/<name>.yaml`',
+    '- Preserved current exceptions: `cn`, `cncidr`/`cnip`, `proxy`',
+    '- Legacy exception paths remain at `mihomo/geosite`, `mihomo/geoip`, `sing-box/geosite`, `sing-box/geoip`, `surge/geosite`, and `surge/geoip`',
     '',
-    '## Geosite',
+    '## Mihomo',
     '',
 ]
-lines.extend(f'- `{n}`' for n in geosite_names)
-lines.extend(['', '## GeoIP', ''])
-lines.extend(f'- `{n}`' for n in geoip_names)
+lines.extend(f'- `{n}`' for n in mihomo_names)
+lines.extend(['', '## sing-box', ''])
+lines.extend(f'- `{n}`' for n in singbox_names)
+lines.extend(['', '## Surge', ''])
+lines.extend(f'- `{n}`' for n in surge_names)
 lines.extend(['', '## Egern', ''])
 lines.extend(f'- `{n}`' for n in egern_names)
 (root / 'RULES.md').write_text('\n'.join(lines) + '\n')
