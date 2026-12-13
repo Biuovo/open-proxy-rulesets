@@ -52,6 +52,147 @@ func jsonStrs(arr []string) string {
 	return strings.Join(out, ",")
 }
 
+func readSimpleDomainRules(paths ...string) ([]*routercommon.Domain, error) {
+	roots, fulls := map[string]bool{}, map[string]bool{}
+	for _, path := range paths {
+		lines, err := readNonEmptyLines(path)
+		if err != nil {
+			return nil, err
+		}
+		for _, raw := range lines {
+			s := strings.TrimSpace(raw)
+			if s == "payload:" {
+				continue
+			}
+			s = strings.TrimSpace(strings.TrimPrefix(s, "- "))
+			s = strings.Trim(s, "\"'")
+			s = strings.ToLower(strings.TrimSuffix(s, "."))
+			isRoot := false
+			if strings.HasPrefix(s, "+.") {
+				s = strings.TrimPrefix(s, "+.")
+				isRoot = true
+			} else if strings.HasPrefix(s, ".") {
+				s = strings.TrimPrefix(s, ".")
+				isRoot = true
+			}
+			if !validDomain(s) {
+				continue
+			}
+			if isRoot {
+				roots[s] = true
+			} else {
+				fulls[s] = true
+			}
+		}
+	}
+	for s := range roots {
+		delete(fulls, s)
+	}
+	rootNames := make([]string, 0, len(roots))
+	for s := range roots {
+		rootNames = append(rootNames, s)
+	}
+	sort.Strings(rootNames)
+	fullNames := make([]string, 0, len(fulls))
+	for s := range fulls {
+		fullNames = append(fullNames, s)
+	}
+	sort.Strings(fullNames)
+	out := make([]*routercommon.Domain, 0, len(rootNames)+len(fullNames))
+	for _, s := range rootNames {
+		out = append(out, &routercommon.Domain{Type: routercommon.Domain_RootDomain, Value: s})
+	}
+	for _, s := range fullNames {
+		out = append(out, &routercommon.Domain{Type: routercommon.Domain_Full, Value: s})
+	}
+	return out, nil
+}
+
+func readCIDRRules(path string) ([]*routercommon.CIDR, error) {
+	lines, err := readNonEmptyLines(path)
+	if err != nil {
+		return nil, err
+	}
+	var bldr netipx.IPSetBuilder
+	for _, s := range lines {
+		p, err := netip.ParsePrefix(s)
+		if err != nil {
+			continue
+		}
+		bldr.AddPrefix(p)
+	}
+	ipset, err := bldr.IPSet()
+	if err != nil {
+		return nil, err
+	}
+	prefixes := ipset.Prefixes()
+	out := make([]*routercommon.CIDR, 0, len(prefixes))
+	for _, p := range prefixes {
+		out = append(out, &routercommon.CIDR{Ip: p.Addr().AsSlice(), Prefix: uint32(p.Bits())})
+	}
+	return out, nil
+}
+
+func buildQuixoticDat(metaDir, cnDirectPath, addListPath, proxyListPath, cnIPPath, outGS, outGI string) error {
+	domainFiles, err := filepath.Glob(filepath.Join(metaDir, "domain", "*.list"))
+	if err != nil {
+		return err
+	}
+	gsList := &routercommon.GeoSiteList{}
+	for _, path := range domainFiles {
+		name := strings.TrimSuffix(filepath.Base(path), ".list")
+		var domains []*routercommon.Domain
+		switch name {
+		case "cn":
+			domains, err = readSimpleDomainRules(cnDirectPath, addListPath)
+		case "proxy":
+			domains, err = readSimpleDomainRules(proxyListPath)
+		default:
+			domains, err = readSimpleDomainRules(path)
+		}
+		if err != nil {
+			return err
+		}
+		gsList.Entry = append(gsList.Entry, &routercommon.GeoSite{CountryCode: strings.ToUpper(name), Domain: domains})
+	}
+	gsBytes, err := proto.Marshal(gsList)
+	if err != nil {
+		return err
+	}
+	if err := os.WriteFile(outGS, gsBytes, 0644); err != nil {
+		return err
+	}
+
+	ipFiles, err := filepath.Glob(filepath.Join(metaDir, "ipcidr", "*.list"))
+	if err != nil {
+		return err
+	}
+	giList := &routercommon.GeoIPList{}
+	for _, path := range ipFiles {
+		name := strings.TrimSuffix(filepath.Base(path), ".list")
+		if name == "proxy" {
+			continue
+		}
+		cidrs, err := readCIDRRules(path)
+		if name == "cn" {
+			cidrs, err = readCIDRRules(cnIPPath)
+		}
+		if err != nil {
+			return err
+		}
+		giList.Entry = append(giList.Entry, &routercommon.GeoIP{CountryCode: strings.ToUpper(name), Cidr: cidrs})
+	}
+	giBytes, err := proto.Marshal(giList)
+	if err != nil {
+		return err
+	}
+	if err := os.WriteFile(outGI, giBytes, 0644); err != nil {
+		return err
+	}
+	fmt.Printf("Built DAE-compatible DAT from QuixoticHeart: geosite=%d categories, geoip=%d categories\n", len(gsList.Entry), len(giList.Entry))
+	return nil
+}
+
 var commonGeosite = map[string]bool{
 	"ads": true, "category-ads-all": true, "category-media": true, "category-dev": true, "category-games-cn": true, "category-ai-!cn": true, "category-porn": true, "private": true,
 	"alibaba": true, "tencent": true, "bytedance": true, "bilibili-cdn": true, "baidu": true, "jd": true, "huawei": true, "apple": true, "google": true, "youtube": true, "github": true, "onedrive": true, "microsoft": true, "telegram": true, "tiktok": true, "steam": true, "speedtest": true, "netflix": true, "disney": true, "spotify": true, "facebook": true, "instagram": true, "reddit": true, "discord": true, "whatsapp": true, "openai": true, "claude": true, "amazon": true, "cloudflare": true, "cn": true, "geolocation-!cn": true, "proxy": true, "apple@cn": true, "microsoft@cn": true, "steam@cn": true,
@@ -466,6 +607,7 @@ func main() {
 	proxyList := flag.String("proxy-list", "", "wwqgtxx proxy.list")
 	addList := flag.String("cn-additional", "", "cn-additional-list.txt")
 	cnIP := flag.String("cn-ip", "", "nekolsd cn.txt")
+	quixoticMeta := flag.String("quixotic-meta", "", "QuixoticHeart meta directory")
 	outGS := flag.String("out-geosite", "honk/geosite.dat", "output geosite.dat")
 	outGI := flag.String("out-geoip", "honk/geoip.dat", "output geoip.dat")
 	exportDir := flag.String("export-dir", "", "optional directory to export per-category mihomo/singbox/surge sources")
@@ -488,5 +630,11 @@ func main() {
 	}
 	if err := buildGeoip(*baseGI, *cnIP, *outGI, *exportDir); err != nil {
 		panic(err)
+	}
+
+	if *quixoticMeta != "" {
+		if err := buildQuixoticDat(*quixoticMeta, *directList, *addList, *proxyList, *cnIP, *outGS, *outGI); err != nil {
+			panic(err)
+		}
 	}
 }
