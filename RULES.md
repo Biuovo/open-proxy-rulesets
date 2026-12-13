@@ -1,6 +1,6 @@
 # RULES
 
-The published set is intentionally curated. QuixoticHeart/rule-set is primary; a small MetaCubeX set supplies category-media, category-porn, telegram, and cloudflare. `cn`, `cncidr`/`cnip`, and `proxy` retain the existing generated sources.
+The published set is intentionally curated. QuixoticHeart/rule-set is primary; a small MetaCubeX set supplies category-ads-all, category-media, category-porn, telegram, and cloudflare. `cn`, `cncidr`/`cnip`, and `proxy` retain the existing generated sources.
 - Merge order: current exceptions > QuixoticHeart > curated MetaCubeX supplement.
 - GeoIP is limited to CN, Telegram, private, and common proxied/media categories.
 
@@ -23,6 +23,7 @@ The published set is intentionally curated. QuixoticHeart/rule-set is primary; a
 - `apple-proxy`
 - `apple-tv`
 - `bilibili`
+- `category-ads-all`
 - `category-media`
 - `category-porn`
 - `cdn`
@@ -70,6 +71,7 @@ The published set is intentionally curated. QuixoticHeart/rule-set is primary; a
 - `apple-proxy`
 - `apple-tv`
 - `bilibili`
+- `category-ads-all`
 - `category-media`
 - `category-porn`
 - `cdn`
@@ -118,6 +120,7 @@ The published set is intentionally curated. QuixoticHeart/rule-set is primary; a
 - `apple-proxy`
 - `apple-tv`
 - `bilibili`
+- `category-ads-all`
 - `category-media`
 - `category-porn`
 - `cdn`
@@ -167,6 +170,7 @@ The published set is intentionally curated. QuixoticHeart/rule-set is primary; a
 - `apple-proxy`
 - `apple-tv`
 - `bilibili`
+- `category-ads-all`
 - `category-media`
 - `category-porn`
 - `cdn`
