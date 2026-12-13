@@ -1,67 +1,179 @@
 # RULES
 
-Synced from `honk/geosite.dat` (41 geosite rules), `honk/geoip.dat` (7 geoip rules), and 49 native Egern rules.
+All client rule sets use QuixoticHeart/rule-set as the source of truth, except `cn`, `cncidr`/`cnip`, and `proxy`, which retain the existing generated sources.
 
-- Honk: `honk/geosite.dat`, `honk/geoip.dat`
-- `geosite:proxy`: wwqgtxx/clash-rules `proxy.list`, also embedded in Honk `geosite.dat`.
-- Mihomo: `mihomo/geosite/<name>.mrs`, `mihomo/geoip/<name>.mrs`
-- sing-box: `sing-box/geosite/<name>.srs`, `sing-box/geoip/<name>.srs`
-- Surge: `surge/geosite/<name>.list`, `surge/geoip/<name>.list`
-- Egern: `egern/<name>.yaml` (QuixoticHeart native YAML; excludes `cn`, `cncidr`, and `cncidr-resolve`)
+- Honk: complete `honk/geosite.dat`, `honk/geoip.dat` (existing local aggregate)
+- Mihomo: `mihomo/<name>.list`, `mihomo/geosite/<name>.mrs`, `mihomo/geoip/<name>.mrs`, `mihomo/classical/<name>.list`
+- sing-box: `sing-box/version5/<name>.json`, `sing-box/version5/<name>.srs`
+- Surge: `surge/<name>.list`
+- Egern: `egern/<name>.yaml`
+- Preserved current exceptions: `cn`, `cncidr`/`cnip`, `proxy`
+- Legacy exception paths remain at `mihomo/geosite`, `mihomo/geoip`, `sing-box/geosite`, `sing-box/geoip`, `surge/geosite`, and `surge/geoip`
 
-## Geosite
+## Mihomo
 
-- `alibaba`
-- `amazon`
+- `abema`
+- `adrules`
+- `ai`
+- `apns`
 - `apple`
-- `apple@cn`
-- `baidu`
-- `bilibili-cdn`
-- `bytedance`
-- `category-ads-all`
-- `category-ai-!cn`
-- `category-dev`
-- `category-games-cn`
-- `category-media`
-- `category-porn`
-- `cloudflare`
+- `apple-cn`
+- `apple-proxy`
+- `apple-tv`
+- `bahamut`
+- `bilibili`
+- `cdn`
 - `cn`
-- `discord`
+- `cncidr`
+- `cncidr-resolve`
+- `crypto`
+- `dazn`
 - `disney`
-- `facebook`
-- `geolocation-!cn`
-- `github`
+- `dmca`
+- `dmm`
+- `douyin`
+- `ecommerce`
+- `forum`
+- `games`
+- `games-cn`
+- `gfw`
+- `gits`
 - `google`
-- `huawei`
-- `instagram`
-- `jd`
+- `googlefcm`
+- `hbo`
+- `httpdns`
+- `hulu`
+- `iplocation-direct`
+- `iplocation-proxy`
 - `microsoft`
-- `microsoft@cn`
+- `microsoft-cn`
+- `mytvsuper`
 - `netflix`
+- `niconico`
 - `onedrive`
-- `openai`
+- `paypal`
+- `primevideo`
 - `private`
 - `proxy`
-- `reddit`
+- `socialmedia`
+- `socialmedia-cn`
 - `speedtest`
 - `spotify`
-- `steam`
-- `steam@cn`
-- `telegram`
-- `tencent`
+- `talkatone`
 - `tiktok`
-- `whatsapp`
+- `tld-proxy`
+- `twitch`
 - `youtube`
 
-## GeoIP
+## sing-box
 
+- `abema`
+- `adrules`
+- `ai`
+- `apns`
+- `apple`
+- `apple-cn`
+- `apple-proxy`
+- `apple-tv`
+- `bahamut`
+- `bilibili`
+- `cdn`
 - `cn`
-- `jp`
+- `cncidr`
+- `crypto`
+- `dazn`
+- `disney`
+- `dmca`
+- `dmm`
+- `douyin`
+- `ecommerce`
+- `fake-ip-filter`
+- `forum`
+- `games`
+- `games-cn`
+- `gfw`
+- `gits`
+- `google`
+- `googlefcm`
+- `hbo`
+- `httpdns`
+- `hulu`
+- `iplocation-direct`
+- `iplocation-proxy`
+- `microsoft`
+- `microsoft-cn`
+- `mytvsuper`
+- `netflix`
+- `niconico`
+- `onedrive`
+- `paypal`
+- `primevideo`
 - `private`
-- `sg`
-- `telegram`
-- `tw`
-- `us`
+- `proxy`
+- `socialmedia`
+- `socialmedia-cn`
+- `speedtest`
+- `spotify`
+- `talkatone`
+- `tiktok`
+- `tld-proxy`
+- `twitch`
+- `youtube`
+
+## Surge
+
+- `abema`
+- `adrules`
+- `ai`
+- `apns`
+- `apple`
+- `apple-cn`
+- `apple-proxy`
+- `apple-tv`
+- `bahamut`
+- `bilibili`
+- `cdn`
+- `cn`
+- `cncidr`
+- `cncidr-resolve`
+- `crypto`
+- `dazn`
+- `disney`
+- `dmca`
+- `dmm`
+- `douyin`
+- `ecommerce`
+- `forum`
+- `games`
+- `games-cn`
+- `gfw`
+- `gits`
+- `google`
+- `googlefcm`
+- `hbo`
+- `httpdns`
+- `hulu`
+- `iplocation-direct`
+- `iplocation-proxy`
+- `microsoft`
+- `microsoft-cn`
+- `mytvsuper`
+- `netflix`
+- `niconico`
+- `onedrive`
+- `paypal`
+- `primevideo`
+- `private`
+- `proxy`
+- `socialmedia`
+- `socialmedia-cn`
+- `speedtest`
+- `spotify`
+- `talkatone`
+- `tiktok`
+- `tld-proxy`
+- `twitch`
+- `youtube`
 
 ## Egern
 
@@ -76,6 +188,9 @@ Synced from `honk/geosite.dat` (41 geosite rules), `honk/geoip.dat` (7 geoip rul
 - `bahamut`
 - `bilibili`
 - `cdn`
+- `cn`
+- `cncidr`
+- `cncidr-resolve`
 - `crypto`
 - `dazn`
 - `disney`
