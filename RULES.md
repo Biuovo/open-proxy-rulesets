@@ -2,7 +2,7 @@
 
 All client rule sets use QuixoticHeart/rule-set as the source of truth, except `cn`, `cncidr`/`cnip`, and `proxy`, which retain the existing generated sources.
 
-- Honk: complete `honk/geosite.dat`, `honk/geoip.dat` (existing local aggregate)
+- Honk/DAE: `honk/geosite.dat` and `honk/geoip.dat`, generated from QuixoticHeart domain/ipcidr rules with current `cn`, `cncidr`/`cnip`, and `proxy` exceptions.
 - Mihomo: MRS only at `mihomo/geosite/<name>.mrs` and `mihomo/geoip/<name>.mrs`
 - Mihomo MRS supports domain/ipcidr rules only; DOMAIN-KEYWORD, DOMAIN-WILDCARD, DOMAIN-REGEX, and PROCESS-NAME portions are not published in the MRS-only tree.
 - sing-box: `sing-box/version5/<name>.json`, `sing-box/version5/<name>.srs`
