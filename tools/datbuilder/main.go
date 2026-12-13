@@ -169,6 +169,13 @@ func buildQuixoticDat(metaDir, baseGS, baseGI, cnDirectPath, addListPath, proxyL
 	if err := proto.Unmarshal(gsBytes, gsList); err != nil {
 		return err
 	}
+	filteredSites := gsList.Entry[:0]
+	for _, entry := range gsList.Entry {
+		if commonGeosite[strings.ToLower(entry.CountryCode)] {
+			filteredSites = append(filteredSites, entry)
+		}
+	}
+	gsList.Entry = filteredSites
 	domainFiles, err := filepath.Glob(filepath.Join(metaDir, "domain", "*.list"))
 	if err != nil {
 		return err
@@ -211,7 +218,8 @@ func buildQuixoticDat(metaDir, baseGS, baseGI, cnDirectPath, addListPath, proxyL
 	}
 	filtered := giList.Entry[:0]
 	for _, entry := range giList.Entry {
-		if !strings.EqualFold(entry.CountryCode, "proxy") {
+		name := strings.ToLower(entry.CountryCode)
+		if name != "proxy" && commonGeoIP[name] {
 			filtered = append(filtered, entry)
 		}
 	}
