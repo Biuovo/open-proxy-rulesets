@@ -69,6 +69,8 @@ fetch "$WORKDIR/cn-additional-list.txt" https://static-file-global.353355.xyz/ru
 fetch "$WORKDIR/CNIP.raw" https://raw.githubusercontent.com/nekolsd/geoip/release/text/cn.txt
 fetch "$WORKDIR/ww-proxy.list" https://raw.githubusercontent.com/wwqgtxx/clash-rules/release/proxy.list
 fetch "$WORKDIR/quixotic-rule-set.tar.gz" "https://codeload.github.com/QuixoticHeart/rule-set/tar.gz/refs/heads/ruleset"
+mkdir -p "$WORKDIR/quixotic-rule-set"
+tar -xzf "$WORKDIR/quixotic-rule-set.tar.gz" -C "$WORKDIR/quixotic-rule-set" --strip-components=1
 
 rm -rf egern honk mihomo sing-box surge
 mkdir -p honk \
@@ -85,6 +87,7 @@ GOTOOLCHAIN=auto go -C tools/datbuilder run . \
   -cn-additional "$WORKDIR/cn-additional-list.txt" \
   -proxy-list "$WORKDIR/ww-proxy.list" \
   -cn-ip "$WORKDIR/CNIP.raw" \
+  -quixotic-meta "$WORKDIR/quixotic-rule-set/meta" \
   -out-geosite "$PWD/honk/geosite.dat" \
   -out-geoip "$PWD/honk/geoip.dat" \
   -export-dir "$EXPORT_DIR"
@@ -92,10 +95,6 @@ GOTOOLCHAIN=auto go -C tools/datbuilder run . \
 export MH SB PWD
 JOBS=$(nproc 2>/dev/null || echo 4)
 
-# Extract the upstream published rule sets. cn, cncidr/cnip, and proxy
-# are generated from this repository's existing pipeline below.
-mkdir -p "$WORKDIR/quixotic-rule-set"
-tar -xzf "$WORKDIR/quixotic-rule-set.tar.gz" -C "$WORKDIR/quixotic-rule-set" --strip-components=1
 
 # Surge (.list) synced directly from exported honk geosite & geoip
 cp -a "$EXPORT_DIR/surge/geosite/." surge/geosite/
@@ -281,7 +280,7 @@ lines = [
     '',
     'All client rule sets use QuixoticHeart/rule-set as the source of truth, except `cn`, `cncidr`/`cnip`, and `proxy`, which retain the existing generated sources.',
     '',
-    '- Honk: complete `honk/geosite.dat`, `honk/geoip.dat` (existing local aggregate)',
+    '- Honk/DAE: `honk/geosite.dat` and `honk/geoip.dat`, generated from QuixoticHeart domain/ipcidr rules with current `cn`, `cncidr`/`cnip`, and `proxy` exceptions.',
     '- Mihomo: MRS only at `mihomo/geosite/<name>.mrs` and `mihomo/geoip/<name>.mrs`',
     '- Mihomo MRS supports domain/ipcidr rules only; DOMAIN-KEYWORD, DOMAIN-WILDCARD, DOMAIN-REGEX, and PROCESS-NAME portions are not published in the MRS-only tree.',
     '- sing-box: `sing-box/version5/<name>.json`, `sing-box/version5/<name>.srs`',
