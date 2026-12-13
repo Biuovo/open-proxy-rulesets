@@ -189,7 +189,7 @@ func buildQuixoticDat(metaDir, baseGS, baseGI, cnDirectPath, addListPath, proxyL
 		}
 		mergeGeoSiteEntry(gsList, &routercommon.GeoSite{CountryCode: strings.ToUpper(name), Domain: domains})
 	}
-	gsBytes, err := proto.Marshal(gsList)
+	gsBytes, err = proto.Marshal(gsList)
 	if err != nil {
 		return err
 	}
@@ -230,7 +230,7 @@ func buildQuixoticDat(metaDir, baseGS, baseGI, cnDirectPath, addListPath, proxyL
 		}
 		mergeGeoIPEntry(giList, &routercommon.GeoIP{CountryCode: strings.ToUpper(name), Cidr: cidrs})
 	}
-	giBytes, err := proto.Marshal(giList)
+	giBytes, err = proto.Marshal(giList)
 	if err != nil {
 		return err
 	}
