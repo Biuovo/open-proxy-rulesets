@@ -13,7 +13,7 @@ Honk keeps the complete `geosite.dat` and `geoip.dat` databases. Mihomo, sing-bo
 ## Outputs
 
 - Honk: complete local aggregate `honk/geosite.dat`, `honk/geoip.dat`.
-- Mihomo: `mihomo/<name>.list`, `mihomo/geosite/<name>.mrs`, `mihomo/geoip/<name>.mrs`, and `mihomo/classical/<name>.list`.
+- Mihomo: MRS only at `mihomo/geosite/<name>.mrs` and `mihomo/geoip/<name>.mrs`.
 - sing-box: `sing-box/version5/<name>.json` and `sing-box/version5/<name>.srs`.
 - Surge: `surge/<name>.list`.
 - Egern: native YAML `egern/<name>.yaml`.
@@ -21,5 +21,7 @@ Honk keeps the complete `geosite.dat` and `geoip.dat` databases. Mihomo, sing-bo
 - [RULES.md](RULES.md): published category list.
 
 Only `cn`, `cncidr`/cnip, and `proxy` are generated from the old pipeline. Every other synced category follows QuixoticHeart/rule-set.
+
+Mihomo MRS supports only `domain` and `ipcidr` rule types. Rules that require `DOMAIN-KEYWORD`, `DOMAIN-WILDCARD`, `DOMAIN-REGEX`, or `PROCESS-NAME` cannot be represented in MRS and are therefore not published under the Mihomo output.
 
 Updated daily by GitHub Actions.
