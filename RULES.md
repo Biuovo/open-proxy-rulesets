@@ -3,7 +3,8 @@
 All client rule sets use QuixoticHeart/rule-set as the source of truth, except `cn`, `cncidr`/`cnip`, and `proxy`, which retain the existing generated sources.
 
 - Honk: complete `honk/geosite.dat`, `honk/geoip.dat` (existing local aggregate)
-- Mihomo: `mihomo/<name>.list`, `mihomo/geosite/<name>.mrs`, `mihomo/geoip/<name>.mrs`, `mihomo/classical/<name>.list`
+- Mihomo: MRS only at `mihomo/geosite/<name>.mrs` and `mihomo/geoip/<name>.mrs`
+- Mihomo MRS supports domain/ipcidr rules only; DOMAIN-KEYWORD, DOMAIN-WILDCARD, DOMAIN-REGEX, and PROCESS-NAME portions are not published in the MRS-only tree.
 - sing-box: `sing-box/version5/<name>.json`, `sing-box/version5/<name>.srs`
 - Surge: `surge/<name>.list`
 - Egern: `egern/<name>.yaml`
@@ -24,8 +25,6 @@ All client rule sets use QuixoticHeart/rule-set as the source of truth, except `
 - `bilibili`
 - `cdn`
 - `cn`
-- `cncidr`
-- `cncidr-resolve`
 - `crypto`
 - `dazn`
 - `disney`
@@ -33,6 +32,7 @@ All client rule sets use QuixoticHeart/rule-set as the source of truth, except `
 - `dmm`
 - `douyin`
 - `ecommerce`
+- `fake-ip-filter`
 - `forum`
 - `games`
 - `games-cn`
