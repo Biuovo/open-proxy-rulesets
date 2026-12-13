@@ -74,7 +74,7 @@ tar -xzf "$WORKDIR/quixotic-rule-set.tar.gz" -C "$WORKDIR/quixotic-rule-set" --s
 
 QX_SRC="$WORKDIR/quixotic-rule-set"
 QX="$WORKDIR/quixotic-curated"
-GEOSITE_KEEP="adrules ai apns apple apple-cn apple-proxy apple-tv bilibili cdn cn crypto disney douyin ecommerce forum games games-cn gfw gits google googlefcm hbo httpdns hulu microsoft microsoft-cn netflix onedrive paypal primevideo private proxy socialmedia socialmedia-cn speedtest spotify telegram tiktok tld-proxy twitch youtube category-media category-porn cloudflare"
+GEOSITE_KEEP="adrules category-ads-all ai apns apple apple-cn apple-proxy apple-tv bilibili cdn cn crypto disney douyin ecommerce forum games games-cn gfw gits google googlefcm hbo httpdns hulu microsoft microsoft-cn netflix onedrive paypal primevideo private proxy socialmedia socialmedia-cn speedtest spotify telegram tiktok tld-proxy twitch youtube category-media category-porn cloudflare"
 GEOIP_KEEP="apple bilibili cn ecommerce games google googlefcm netflix private socialmedia socialmedia-cn spotify telegram twitch youtube"
 mkdir -p "$QX/meta/domain" "$QX/meta/ipcidr" "$QX/surge" "$QX/singbox/version5" "$QX/egern"
 for n in $GEOSITE_KEEP; do
@@ -406,7 +406,7 @@ singbox_names = sorted(p.stem for p in (root / 'sing-box' / 'version5').glob('*.
 lines = [
     '# RULES',
     '',
-    'The published set is intentionally curated. QuixoticHeart/rule-set is primary; a small MetaCubeX set supplies category-media, category-porn, telegram, and cloudflare. `cn`, `cncidr`/`cnip`, and `proxy` retain the existing generated sources.',
+    'The published set is intentionally curated. QuixoticHeart/rule-set is primary; a small MetaCubeX set supplies category-ads-all, category-media, category-porn, telegram, and cloudflare. `cn`, `cncidr`/`cnip`, and `proxy` retain the existing generated sources.',
     '- Merge order: current exceptions > QuixoticHeart > curated MetaCubeX supplement.',
     '- GeoIP is limited to CN, Telegram, private, and common proxied/media categories.',
     '',
