@@ -5,14 +5,14 @@ Honk provides DAE-compatible `geosite.dat` and `geoip.dat` databases generated f
 ## Sources
 
 - [QuixoticHeart/rule-set](https://github.com/QuixoticHeart/rule-set): upstream source of truth for synced client rule sets.
-- [MetaCubeX/meta-rules-dat](https://github.com/MetaCubeX/meta-rules-dat): legacy intermediate base retained by the build tool; it is not the published source of truth for synced categories.
+- [MetaCubeX/meta-rules-dat](https://github.com/MetaCubeX/meta-rules-dat): DAE compatibility base. QuixoticHeart overrides matching categories, while extra MetaCubeX categories remain available for legacy DAE routing names.
 - [wwqgtxx/clash-rules](https://github.com/wwqgtxx/clash-rules) `direct` + `cn-additional-list`: merged into the preserved `cn` domain category.
 - [wwqgtxx/clash-rules](https://github.com/wwqgtxx/clash-rules) `proxy`: preserved `proxy` category.
 - [nekolsd/geoip](https://github.com/nekolsd/geoip): preserved `cncidr`/cnip category.
 
 ## Outputs
 
-- Honk/DAE: `honk/geosite.dat` and `honk/geoip.dat`, built from QuixoticHeart domain/ipcidr rules with the preserved exceptions.
+- Honk/DAE: `honk/geosite.dat` and `honk/geoip.dat`. QuixoticHeart domain/ipcidr rules override matching categories; remaining MetaCubeX categories provide compatibility for legacy DAE names such as `category-media`, `telegram`, and `cloudflare`.
 - Mihomo: MRS only at `mihomo/geosite/<name>.mrs` and `mihomo/geoip/<name>.mrs`.
 - sing-box: `sing-box/version5/<name>.json` and `sing-box/version5/<name>.srs`.
 - Surge: `surge/<name>.list`.
