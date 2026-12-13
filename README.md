@@ -15,7 +15,7 @@ MetaCubeX 常用补充分类
 - `cn`：`wwqgtxx/clash-rules` direct + cn-additional-list
 - `cncidr` / cnip：`nekolsd/geoip`
 - `proxy`：`wwqgtxx/clash-rules` proxy
-- MetaCubeX 仅补充 `category-media`、`category-porn`、`telegram`、`cloudflare`
+- MetaCubeX 仅补充 `category-ads-all`、`category-media`、`category-porn`、`telegram`、`cloudflare`
 
 ## 文件格式
 
@@ -38,7 +38,8 @@ https://raw.githubusercontent.com/Biuovo/open-proxy-rulesets/main/
 
 | 分类 | 用途 | GeoIP |
 |---|---|:---:|
-| `adrules` | 广告屏蔽 |  |
+| `category-ads-all` | 保守广告屏蔽，推荐使用 |  |
+| `adrules` | 更激进的广告屏蔽，规则量大、可能误杀 |  |
 | `ai` | OpenAI、Claude、Gemini、Copilot 等 AI 服务 |  |
 | `gits` | GitHub、GitLab、Gitee、GitBook |  |
 | `google` | Google 服务 | ✅ |
@@ -79,6 +80,14 @@ https://raw.githubusercontent.com/Biuovo/open-proxy-rulesets/main/
 
 ```yaml
 rule-providers:
+  ads:
+    type: http
+    behavior: domain
+    format: mrs
+    url: "https://raw.githubusercontent.com/Biuovo/open-proxy-rulesets/main/mihomo/geosite/category-ads-all.mrs"
+    path: ./rule_providers/ads.mrs
+    interval: 86400
+
   ai:
     type: http
     behavior: domain
@@ -98,6 +107,7 @@ rule-providers:
 
 ```yaml
 rules:
+  - RULE-SET,ads,REJECT
   - RULE-SET,ai,AI
   - RULE-SET,google_ip,Google,no-resolve
 ```
