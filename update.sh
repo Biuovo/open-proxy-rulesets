@@ -124,6 +124,90 @@ find "$EXPORT_DIR/singbox_json/geoip" -name '*.json' -print0 | xargs -0 -P "$JOB
   "$SB" rule-set compile -o "$PWD/sing-box/geoip/${name}.srs" "$f"
 '
 
+BASE="$WORKDIR/meta-supplement"
+mkdir -p "$BASE/mihomo/geosite" "$BASE/mihomo/geoip" \
+  "$BASE/singbox-split/geosite" "$BASE/singbox-split/geoip" \
+  "$BASE/singbox-json" "$BASE/sing-box/version5" \
+  "$BASE/surge/geosite" "$BASE/surge/geoip" "$BASE/egern"
+
+# Preserve the curated MetaCubeX output as the supplement layer.
+cp -a "$PWD/mihomo/geosite/." "$BASE/mihomo/geosite/"
+cp -a "$PWD/mihomo/geoip/." "$BASE/mihomo/geoip/"
+cp -a "$PWD/sing-box/geosite/." "$BASE/singbox-split/geosite/"
+cp -a "$PWD/sing-box/geoip/." "$BASE/singbox-split/geoip/"
+cp -a "$PWD/surge/geosite/." "$BASE/surge/geosite/"
+cp -a "$PWD/surge/geoip/." "$BASE/surge/geoip/"
+
+python3 - "$EXPORT_DIR/singbox_json" "$BASE" <<'PY'
+import json
+import sys
+from pathlib import Path
+
+source = Path(sys.argv[1])
+base = Path(sys.argv[2])
+json_out = base / "singbox-json"
+egern_out = base / "egern"
+json_out.mkdir(parents=True, exist_ok=True)
+egern_out.mkdir(parents=True, exist_ok=True)
+
+rules_by_name = {}
+for kind in ("geosite", "geoip"):
+    for path in sorted((source / kind).glob("*.json")):
+        data = json.loads(path.read_text())
+        rules_by_name.setdefault(path.stem, []).extend(data.get("rules", []))
+
+order = ["domain_set", "domain_suffix_set", "domain_keyword_set", "domain_regex_set", "ip_cidr_set", "ip_cidr6_set"]
+mapping = {
+    "domain": "domain_set",
+    "domain_suffix": "domain_suffix_set",
+    "domain_keyword": "domain_keyword_set",
+    "domain_regex": "domain_regex_set",
+}
+
+for name, rules in rules_by_name.items():
+    (json_out / f"{name}.json").write_text(json.dumps({"version": 1, "rules": rules}, ensure_ascii=False, separators=(",", ":")))
+    sections = {}
+    ip_values = []
+    for rule in rules:
+        for key, section in mapping.items():
+            sections.setdefault(section, set()).update(rule.get(key, []))
+        ip_values.extend(rule.get("ip_cidr", []))
+    ip4, ip6 = set(), set()
+    for cidr in ip_values:
+        (ip6 if ":" in cidr else ip4).add(cidr)
+    if ip4:
+        sections["ip_cidr_set"] = ip4
+    if ip6:
+        sections["ip_cidr6_set"] = ip6
+    lines = ["no_resolve: true"] if ip_values else []
+    for section in order:
+        values = sorted(sections.get(section, []))
+        if not values:
+            continue
+        lines.append(section + ":")
+        lines.extend("- " + json.dumps(value, ensure_ascii=False) for value in values)
+    (egern_out / f"{name}.yaml").write_text("\n".join(lines) + "\n")
+
+# Complete Surge lists are the union of the MetaCubeX domain and IP parts.
+surge = base / "surge"
+surge_names = set()
+for kind in ("geosite", "geoip"):
+    surge_names.update(p.stem for p in (surge / kind).glob("*.list"))
+for name in sorted(surge_names):
+    parts = []
+    for kind in ("geosite", "geoip"):
+        path = surge / kind / f"{name}.list"
+        if path.exists():
+            parts.append(path.read_text().rstrip("\n"))
+    (surge / f"{name}.list").write_text("\n".join(part for part in parts if part) + "\n")
+PY
+
+find "$BASE/singbox-json" -name '*.json' -print0 | xargs -0 -P "$JOBS" -I{} sh -c '
+  f="{}"
+  name=$(basename "$f" .json)
+  "$SB" rule-set compile -o "$BASE/sing-box/version5/${name}.srs" "$f"
+'
+
 CURRENT="$WORKDIR/current-exceptions"
 mkdir -p "$CURRENT/mihomo/geosite" "$CURRENT/mihomo/geoip" \
   "$CURRENT/sing-box/geosite" "$CURRENT/sing-box/geoip" \
@@ -195,55 +279,71 @@ as_egern("geoip/cn.json", "cncidr.yaml", no_resolve=True)
 as_egern("geoip/cn.json", "cncidr-resolve.yaml", no_resolve=False)
 PY
 
-# Rebuild every format in the upstream rule-set layout.
+# Merge rule sets: QuixoticHeart primary, curated MetaCubeX supplement, current exceptions.
 rm -rf "$PWD/egern" "$PWD/mihomo" "$PWD/sing-box" "$PWD/surge"
-mkdir -p "$PWD/mihomo/geosite" "$PWD/mihomo/geoip" "$PWD/mihomo/classical" \
+mkdir -p "$PWD/mihomo/geosite" "$PWD/mihomo/geoip" \
   "$PWD/sing-box/version5" "$PWD/sing-box/geosite" "$PWD/sing-box/geoip" \
   "$PWD/surge/geosite" "$PWD/surge/geoip" "$PWD/egern"
 
+cp -a "$BASE/mihomo/geosite/." "$PWD/mihomo/geosite/"
+cp -a "$BASE/mihomo/geoip/." "$PWD/mihomo/geoip/"
+cp -a "$BASE/sing-box/version5/." "$PWD/sing-box/version5/"
+cp -a "$BASE/singbox-split/geosite/." "$PWD/sing-box/geosite/"
+cp -a "$BASE/singbox-split/geoip/." "$PWD/sing-box/geoip/"
+cp -a "$BASE/surge/." "$PWD/surge/"
+cp -a "$BASE/egern/." "$PWD/egern/"
+
 QX="$WORKDIR/quixotic-rule-set"
+# QuixoticHeart wins for every overlapping category.
+for f in "$QX/meta/domain/"*.list; do
+  n=$(basename "$f" .list)
+  rm -f "$PWD/mihomo/geosite/$n."* "$PWD/mihomo/geoip/$n."*
+done
+for f in "$QX/meta/ipcidr/"*.list; do
+  n=$(basename "$f" .list)
+  rm -f "$PWD/mihomo/geosite/$n."* "$PWD/mihomo/geoip/$n."*
+done
 cp -a "$QX/meta/domain/." "$PWD/mihomo/geosite/"
 cp -a "$QX/meta/ipcidr/." "$PWD/mihomo/geoip/"
-cp -a "$QX/meta/classical/." "$PWD/mihomo/classical/"
-cp -a "$QX/meta/"*.list "$PWD/mihomo/"
-rm -f "$PWD/mihomo/geosite/cn."* "$PWD/mihomo/geosite/proxy."* \
-  "$PWD/mihomo/geoip/cn."* "$PWD/mihomo/geoip/proxy."* \
-  "$PWD/mihomo/cn.list" "$PWD/mihomo/cncidr.list" \
-  "$PWD/mihomo/cncidr-resolve.list" "$PWD/mihomo/proxy.list"
-cp "$CURRENT/mihomo/geosite/cn.mrs" "$PWD/mihomo/geosite/cn.mrs"
-cp "$CURRENT/mihomo/geosite/cn.list" "$PWD/mihomo/geosite/cn.list"
-cp "$CURRENT/mihomo/geosite/proxy.mrs" "$PWD/mihomo/geosite/proxy.mrs"
-cp "$CURRENT/mihomo/geosite/proxy.list" "$PWD/mihomo/geosite/proxy.list"
-cp "$CURRENT/mihomo/geoip/cn.mrs" "$PWD/mihomo/geoip/cn.mrs"
-cp "$CURRENT/mihomo/geoip/cn.list" "$PWD/mihomo/geoip/cn.list"
-cp "$CURRENT/surge/cn.list" "$PWD/mihomo/cn.list"
-cp "$CURRENT/surge/cncidr.list" "$PWD/mihomo/cncidr.list"
-cp "$CURRENT/surge/cncidr-resolve.list" "$PWD/mihomo/cncidr-resolve.list"
-cp "$CURRENT/surge/proxy.list" "$PWD/mihomo/proxy.list"
 
+for f in "$QX/surge/"*.list; do
+  n=$(basename "$f" .list)
+  rm -f "$PWD/surge/$n.list" "$PWD/surge/geosite/$n.list" "$PWD/surge/geoip/$n.list"
+done
 cp -a "$QX/surge/." "$PWD/surge/"
-rm -f "$PWD/surge/cn.list" "$PWD/surge/cncidr.list" \
-  "$PWD/surge/cncidr-resolve.list" "$PWD/surge/proxy.list"
-cp "$CURRENT/surge/cn.list" "$PWD/surge/cn.list"
-cp "$CURRENT/surge/cncidr.list" "$PWD/surge/cncidr.list"
-cp "$CURRENT/surge/cncidr-resolve.list" "$PWD/surge/cncidr-resolve.list"
-cp "$CURRENT/surge/proxy.list" "$PWD/surge/proxy.list"
-# Preserve the previous split-path URLs for the three current exception categories.
-cp "$CURRENT/surge/cn.list" "$PWD/surge/geosite/cn.list"
-cp "$CURRENT/surge/proxy.list" "$PWD/surge/geosite/proxy.list"
-cp "$CURRENT/surge/cncidr.list" "$PWD/surge/geoip/cn.list"
 
+for f in "$QX/singbox/version5/"*.srs; do
+  n=$(basename "$f" .srs)
+  rm -f "$PWD/sing-box/version5/$n.json" "$PWD/sing-box/version5/$n.srs"
+done
 cp -a "$QX/singbox/version5/." "$PWD/sing-box/version5/"
-rm -f "$PWD/sing-box/version5/cn.json" "$PWD/sing-box/version5/cn.srs" \
-  "$PWD/sing-box/version5/cncidr.json" "$PWD/sing-box/version5/cncidr.srs" \
-  "$PWD/sing-box/version5/proxy.json" "$PWD/sing-box/version5/proxy.srs"
+
+for f in "$QX/egern/"*.yaml; do
+  n=$(basename "$f" .yaml)
+  rm -f "$PWD/egern/$n.yaml"
+done
+cp -a "$QX/egern/." "$PWD/egern/"
+
+# The three preserved categories always come from the existing pipeline.
+for n in cn cncidr cncidr-resolve proxy; do
+  rm -f "$PWD/mihomo/geosite/$n."* "$PWD/mihomo/geoip/$n."* \
+    "$PWD/sing-box/version5/$n.json" "$PWD/sing-box/version5/$n.srs" \
+    "$PWD/sing-box/geosite/$n.json" "$PWD/sing-box/geosite/$n.srs" \
+    "$PWD/sing-box/geoip/$n.json" "$PWD/sing-box/geoip/$n.srs" \
+    "$PWD/surge/$n.list" "$PWD/surge/geosite/$n.list" "$PWD/surge/geoip/$n.list" \
+    "$PWD/egern/$n.yaml"
+done
+
+cp "$CURRENT/mihomo/geosite/cn.mrs" "$PWD/mihomo/geosite/cn.mrs"
+cp "$CURRENT/mihomo/geosite/proxy.mrs" "$PWD/mihomo/geosite/proxy.mrs"
+cp "$CURRENT/mihomo/geoip/cn.mrs" "$PWD/mihomo/geoip/cn.mrs"
+
 cp "$CURRENT/sing-box/geosite/cn.json" "$PWD/sing-box/version5/cn.json"
 cp "$CURRENT/sing-box/geosite/cn.srs" "$PWD/sing-box/version5/cn.srs"
 cp "$CURRENT/sing-box/geosite/proxy.json" "$PWD/sing-box/version5/proxy.json"
 cp "$CURRENT/sing-box/geosite/proxy.srs" "$PWD/sing-box/version5/proxy.srs"
 cp "$CURRENT/sing-box/geoip/cn.json" "$PWD/sing-box/version5/cncidr.json"
 cp "$CURRENT/sing-box/geoip/cn.srs" "$PWD/sing-box/version5/cncidr.srs"
-# Preserve the previous split-path URLs for the current exceptions.
 cp "$CURRENT/sing-box/geosite/cn.json" "$PWD/sing-box/geosite/cn.json"
 cp "$CURRENT/sing-box/geosite/cn.srs" "$PWD/sing-box/geosite/cn.srs"
 cp "$CURRENT/sing-box/geosite/proxy.json" "$PWD/sing-box/geosite/proxy.json"
@@ -251,16 +351,20 @@ cp "$CURRENT/sing-box/geosite/proxy.srs" "$PWD/sing-box/geosite/proxy.srs"
 cp "$CURRENT/sing-box/geoip/cn.json" "$PWD/sing-box/geoip/cn.json"
 cp "$CURRENT/sing-box/geoip/cn.srs" "$PWD/sing-box/geoip/cn.srs"
 
-cp -a "$QX/egern/." "$PWD/egern/"
-rm -f "$PWD/egern/cn.yaml" "$PWD/egern/cncidr.yaml" \
-  "$PWD/egern/cncidr-resolve.yaml" "$PWD/egern/proxy.yaml"
+cp "$CURRENT/surge/cn.list" "$PWD/surge/cn.list"
+cp "$CURRENT/surge/cncidr.list" "$PWD/surge/cncidr.list"
+cp "$CURRENT/surge/cncidr-resolve.list" "$PWD/surge/cncidr-resolve.list"
+cp "$CURRENT/surge/proxy.list" "$PWD/surge/proxy.list"
+cp "$CURRENT/surge/cn.list" "$PWD/surge/geosite/cn.list"
+cp "$CURRENT/surge/proxy.list" "$PWD/surge/geosite/proxy.list"
+cp "$CURRENT/surge/cncidr.list" "$PWD/surge/geoip/cn.list"
+
 cp "$CURRENT/egern/cn.yaml" "$PWD/egern/cn.yaml"
 cp "$CURRENT/egern/cncidr.yaml" "$PWD/egern/cncidr.yaml"
 cp "$CURRENT/egern/cncidr-resolve.yaml" "$PWD/egern/cncidr-resolve.yaml"
 cp "$CURRENT/egern/proxy.yaml" "$PWD/egern/proxy.yaml"
 
-# Mihomo output is MRS-only. MRS cannot encode PROCESS-NAME, DOMAIN-KEYWORD,
-# DOMAIN-WILDCARD, or DOMAIN-REGEX, so only domain/ipcidr rule portions are kept.
+# Mihomo output remains MRS-only.
 find "$PWD/mihomo" -type f ! -name '*.mrs' -delete
 find "$PWD/mihomo" -type d -empty -delete
 
@@ -278,14 +382,15 @@ singbox_names = sorted(p.stem for p in (root / 'sing-box' / 'version5').glob('*.
 lines = [
     '# RULES',
     '',
-    'All client rule sets use QuixoticHeart/rule-set as the source of truth, except `cn`, `cncidr`/`cnip`, and `proxy`, which retain the existing generated sources.',
+    'QuixoticHeart/rule-set is the primary source. Curated MetaCubeX categories supplement names not provided by QuixoticHeart. `cn`, `cncidr`/`cnip`, and `proxy` retain the existing generated sources.',
+    '- Merge order: current exceptions > QuixoticHeart > MetaCubeX supplement.',
     '',
-    '- Honk/DAE: `honk/geosite.dat` and `honk/geoip.dat`, generated from QuixoticHeart domain/ipcidr rules with current `cn`, `cncidr`/`cnip`, and `proxy` exceptions.',
-    '- Mihomo: MRS only at `mihomo/geosite/<name>.mrs` and `mihomo/geoip/<name>.mrs`',
+    '- Honk/DAE: `honk/geosite.dat` and `honk/geoip.dat`, using the QuixoticHeart-primary and MetaCubeX-supplement merge.',
+    '- Mihomo: MRS only at `mihomo/geosite/<name>.mrs` and `mihomo/geoip/<name>.mrs`; merged categories',
     '- Mihomo MRS supports domain/ipcidr rules only; DOMAIN-KEYWORD, DOMAIN-WILDCARD, DOMAIN-REGEX, and PROCESS-NAME portions are not published in the MRS-only tree.',
-    '- sing-box: `sing-box/version5/<name>.json`, `sing-box/version5/<name>.srs`',
-    '- Surge: `surge/<name>.list`',
-    '- Egern: `egern/<name>.yaml`',
+    '- sing-box: merged `sing-box/version5/<name>.json`, `sing-box/version5/<name>.srs`',
+    '- Surge: merged `surge/<name>.list` plus split compatibility paths',
+    '- Egern: merged native YAML `egern/<name>.yaml`',
     '- Preserved current exceptions: `cn`, `cncidr`/`cnip`, `proxy`',
     '- Legacy exception paths remain at `mihomo/geosite`, `mihomo/geoip`, `sing-box/geosite`, `sing-box/geoip`, `surge/geosite`, and `surge/geoip`',
     '',
