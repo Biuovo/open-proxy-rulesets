@@ -133,12 +133,46 @@ func readCIDRRules(path string) ([]*routercommon.CIDR, error) {
 	return out, nil
 }
 
-func buildQuixoticDat(metaDir, cnDirectPath, addListPath, proxyListPath, cnIPPath, outGS, outGI string) error {
-	domainFiles, err := filepath.Glob(filepath.Join(metaDir, "domain", "*.list"))
+func mergeGeoSiteEntry(list *routercommon.GeoSiteList, entry *routercommon.GeoSite) {
+	for i, existing := range list.Entry {
+		if strings.EqualFold(existing.CountryCode, entry.CountryCode) {
+			// Preserve attribute-bearing domains from the legacy base so old
+			// references such as apple@cn and google@cn continue to work.
+			for _, domain := range existing.Domain {
+				if len(domain.Attribute) > 0 {
+					entry.Domain = append(entry.Domain, domain)
+				}
+			}
+			list.Entry[i] = entry
+			return
+		}
+	}
+	list.Entry = append(list.Entry, entry)
+}
+
+func mergeGeoIPEntry(list *routercommon.GeoIPList, entry *routercommon.GeoIP) {
+	for i, existing := range list.Entry {
+		if strings.EqualFold(existing.CountryCode, entry.CountryCode) {
+			list.Entry[i] = entry
+			return
+		}
+	}
+	list.Entry = append(list.Entry, entry)
+}
+
+func buildQuixoticDat(metaDir, baseGS, baseGI, cnDirectPath, addListPath, proxyListPath, cnIPPath, outGS, outGI string) error {
+	gsBytes, err := os.ReadFile(baseGS)
 	if err != nil {
 		return err
 	}
 	gsList := &routercommon.GeoSiteList{}
+	if err := proto.Unmarshal(gsBytes, gsList); err != nil {
+		return err
+	}
+	domainFiles, err := filepath.Glob(filepath.Join(metaDir, "domain", "*.list"))
+	if err != nil {
+		return err
+	}
 	for _, path := range domainFiles {
 		name := strings.TrimSuffix(filepath.Base(path), ".list")
 		var domains []*routercommon.Domain
@@ -153,7 +187,7 @@ func buildQuixoticDat(metaDir, cnDirectPath, addListPath, proxyListPath, cnIPPat
 		if err != nil {
 			return err
 		}
-		gsList.Entry = append(gsList.Entry, &routercommon.GeoSite{CountryCode: strings.ToUpper(name), Domain: domains})
+		mergeGeoSiteEntry(gsList, &routercommon.GeoSite{CountryCode: strings.ToUpper(name), Domain: domains})
 	}
 	gsBytes, err := proto.Marshal(gsList)
 	if err != nil {
@@ -167,7 +201,21 @@ func buildQuixoticDat(metaDir, cnDirectPath, addListPath, proxyListPath, cnIPPat
 	if err != nil {
 		return err
 	}
+	giBytes, err := os.ReadFile(baseGI)
+	if err != nil {
+		return err
+	}
 	giList := &routercommon.GeoIPList{}
+	if err := proto.Unmarshal(giBytes, giList); err != nil {
+		return err
+	}
+	filtered := giList.Entry[:0]
+	for _, entry := range giList.Entry {
+		if !strings.EqualFold(entry.CountryCode, "proxy") {
+			filtered = append(filtered, entry)
+		}
+	}
+	giList.Entry = filtered
 	for _, path := range ipFiles {
 		name := strings.TrimSuffix(filepath.Base(path), ".list")
 		if name == "proxy" {
@@ -180,7 +228,7 @@ func buildQuixoticDat(metaDir, cnDirectPath, addListPath, proxyListPath, cnIPPat
 		if err != nil {
 			return err
 		}
-		giList.Entry = append(giList.Entry, &routercommon.GeoIP{CountryCode: strings.ToUpper(name), Cidr: cidrs})
+		mergeGeoIPEntry(giList, &routercommon.GeoIP{CountryCode: strings.ToUpper(name), Cidr: cidrs})
 	}
 	giBytes, err := proto.Marshal(giList)
 	if err != nil {
@@ -633,7 +681,7 @@ func main() {
 	}
 
 	if *quixoticMeta != "" {
-		if err := buildQuixoticDat(*quixoticMeta, *directList, *addList, *proxyList, *cnIP, *outGS, *outGI); err != nil {
+		if err := buildQuixoticDat(*quixoticMeta, *baseGS, *baseGI, *directList, *addList, *proxyList, *cnIP, *outGS, *outGI); err != nil {
 			panic(err)
 		}
 	}
