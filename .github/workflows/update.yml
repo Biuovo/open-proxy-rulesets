@@ -3,7 +3,7 @@ name: Update rule sets
 on:
   workflow_dispatch:
   schedule:
-    - cron: '17 20 * * *'
+    - cron: '47 23 * * *'  # after QuixoticHeart's 07:30 Asia/Shanghai build
 
 permissions:
   contents: write
