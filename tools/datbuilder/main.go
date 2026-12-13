@@ -250,7 +250,7 @@ func buildQuixoticDat(metaDir, baseGS, baseGI, cnDirectPath, addListPath, proxyL
 }
 
 var commonGeosite = map[string]bool{
-	"category-media": true, "category-porn": true, "cloudflare": true, "telegram": true,
+	"category-ads-all": true, "category-media": true, "category-porn": true, "cloudflare": true, "telegram": true,
 	"cn": true, "proxy": true,
 }
 var commonGeoIP = map[string]bool{"cn": true, "telegram": true, "private": true}
