@@ -125,6 +125,7 @@ find "$EXPORT_DIR/singbox_json/geoip" -name '*.json' -print0 | xargs -0 -P "$JOB
 '
 
 BASE="$WORKDIR/meta-supplement"
+export BASE
 mkdir -p "$BASE/mihomo/geosite" "$BASE/mihomo/geoip" \
   "$BASE/singbox-split/geosite" "$BASE/singbox-split/geoip" \
   "$BASE/singbox-json" "$BASE/sing-box/version5" \
