@@ -5,13 +5,9 @@ Mihomo、sing-box、Surge、Egern 和 DAE 的常用代理规则集，每天自�
 ## 规则来源
 
 - **QuixoticHeart/rule-set**：主要规则来源。
-- **Rabbit-Spec/Clash**：`apple` 使用其 `Rules/Apple.yaml`。
-- **MetaCubeX/meta-rules-dat**：仅补充 `category-ads-all`、`category-media`、`category-porn`、`telegram`、`cloudflare`。
+- **MetaCubeX/meta-rules-dat**：仅补充 `category-ads-all`、`category-media`、`category-porn`、`telegram`、`cloudflare@cn`。
 - **wwqgtxx/clash-rules**：`cn` 使用 `direct.list` + `cn-additional-list`；`proxy` 使用 `proxy.list`。
 - **nekolsd/geoip**：`cncidr` / cnip。
-
-- `cn`、`cncidr`、`proxy` 保持原来源。
-- 其余分类优先使用 QuixoticHeart；`apple` 使用 Rabbit-Spec；MetaCubeX 仅补充上述 5 个分类。
 
 ## 规则列表
 
