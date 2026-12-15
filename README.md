@@ -5,17 +5,13 @@ Mihomo、sing-box、Surge、Egern 和 DAE 的常用代理规则集，每天自�
 ## 规则来源
 
 - **QuixoticHeart/rule-set**：主要规则来源。
+- **Rabbit-Spec/Clash**：`apple` 使用其 `Rules/Apple.yaml`。
 - **MetaCubeX/meta-rules-dat**：仅补充 `category-ads-all`、`category-media`、`category-porn`、`telegram`、`cloudflare`。
 - **wwqgtxx/clash-rules**：`cn` 使用 `direct.list` + `cn-additional-list`；`proxy` 使用 `proxy.list`。
 - **nekolsd/geoip**：`cncidr` / cnip。
 
-优先级：
-
-```text
-cn / cncidr / proxy
-    > QuixoticHeart
-    > MetaCubeX 常用补充分类
-```
+- `cn`、`cncidr`、`proxy` 保持原来源。
+- 其余分类优先使用 QuixoticHeart；`apple` 使用 Rabbit-Spec；MetaCubeX 仅补充上述 5 个分类。
 
 ## 规则列表
 
@@ -25,8 +21,7 @@ cn / cncidr / proxy
 | 广告与 HTTPDNS | `httpdns` |
 | AI、代码托管 | `ai`、`gits` |
 | Google | `google`、`googlefcm`、`youtube` |
-| Apple | `apple`、`apple-cn`、`apple-proxy`、`apple-tv`、`apns` |
-| App Store 下载 | `appstore`（下载慢时走代理） |
+| Apple | `apple`（国际与 App Store 下载）、`apple-cn`（国内服务直连） |
 | Microsoft | `microsoft`、`microsoft-cn`、`onedrive` |
 | 社交 | `telegram`、`tiktok`、`socialmedia`、`socialmedia-cn`、`forum` |
 | 流媒体 | `category-media`、`category-porn`、`netflix`、`disney`、`hbo`、`primevideo`、`hulu`、`spotify`、`twitch` |
@@ -39,7 +34,7 @@ cn / cncidr / proxy
 ### GeoIP
 
 ```text
-apple, bilibili, cn, ecommerce, games, google, googlefcm, netflix,
+bilibili, cn, ecommerce, games, google, googlefcm, netflix,
 private, socialmedia, socialmedia-cn, spotify, telegram, twitch, youtube
 ```
 
