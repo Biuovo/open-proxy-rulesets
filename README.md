@@ -26,6 +26,7 @@ cn / cncidr / proxy
 | AI、代码托管 | `ai`、`gits` |
 | Google | `google`、`googlefcm`、`youtube` |
 | Apple | `apple`、`apple-cn`、`apple-proxy`、`apple-tv`、`apns` |
+| App Store 下载 | `appstore`（下载慢时走代理） |
 | Microsoft | `microsoft`、`microsoft-cn`、`onedrive` |
 | 社交 | `telegram`、`tiktok`、`socialmedia`、`socialmedia-cn`、`forum` |
 | 流媒体 | `category-media`、`category-porn`、`netflix`、`disney`、`hbo`、`primevideo`、`hulu`、`spotify`、`twitch` |
