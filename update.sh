@@ -68,14 +68,15 @@ fetch "$WORKDIR/ww-direct.list" https://raw.githubusercontent.com/wwqgtxx/clash-
 fetch "$WORKDIR/cn-additional-list.txt" https://static-file-global.353355.xyz/rules/cn-additional-list.txt
 fetch "$WORKDIR/CNIP.raw" https://raw.githubusercontent.com/nekolsd/geoip/release/text/cn.txt
 fetch "$WORKDIR/ww-proxy.list" https://raw.githubusercontent.com/wwqgtxx/clash-rules/release/proxy.list
+fetch "$WORKDIR/rabbit-apple.yaml" https://raw.githubusercontent.com/Rabbit-Spec/Clash/Master/Rules/Apple.yaml
 fetch "$WORKDIR/quixotic-rule-set.tar.gz" "https://codeload.github.com/QuixoticHeart/rule-set/tar.gz/refs/heads/ruleset"
 mkdir -p "$WORKDIR/quixotic-rule-set"
 tar -xzf "$WORKDIR/quixotic-rule-set.tar.gz" -C "$WORKDIR/quixotic-rule-set" --strip-components=1
 
 QX_SRC="$WORKDIR/quixotic-rule-set"
 QX="$WORKDIR/quixotic-curated"
-GEOSITE_KEEP="adrules category-ads-all ai apns apple apple-cn apple-proxy apple-tv bilibili cdn cn crypto disney douyin ecommerce forum games games-cn gfw gits google googlefcm hbo httpdns hulu microsoft microsoft-cn netflix onedrive paypal primevideo private proxy socialmedia socialmedia-cn speedtest spotify telegram tiktok tld-proxy twitch youtube category-media category-porn cloudflare"
-GEOIP_KEEP="apple bilibili cn ecommerce games google googlefcm netflix private socialmedia socialmedia-cn spotify telegram twitch youtube"
+GEOSITE_KEEP="adrules category-ads-all ai bilibili cdn cn crypto disney douyin ecommerce forum games games-cn gfw gits google googlefcm hbo httpdns hulu microsoft microsoft-cn netflix onedrive paypal primevideo private proxy socialmedia socialmedia-cn speedtest spotify telegram tiktok tld-proxy twitch youtube category-media category-porn cloudflare"
+GEOIP_KEEP="bilibili cn ecommerce games google googlefcm netflix private socialmedia socialmedia-cn spotify telegram twitch youtube"
 mkdir -p "$QX/meta/domain" "$QX/meta/ipcidr" "$QX/surge" "$QX/singbox/version5" "$QX/egern"
 for n in $GEOSITE_KEEP; do
   for ext in list mrs; do
@@ -95,40 +96,104 @@ for n in $GEOSITE_KEEP $GEOIP_KEEP; do
   done
 done
 
-# Dedicated App Store / Apple download CDN category. Route this through a proxy if direct downloads are slow.
-APPSTORE_SRC="$WORKDIR/appstore-domains.txt"
-cat > "$APPSTORE_SRC" <<'EOF'
-+.aaplimg.com
-+.cdn-apple.com
-+.mzstatic.com
-+.itunes.com
-+.appstore.com
-+.apps.apple.com
-+.itunes.apple.com
-+.amp-api.media.apple.com
-+.appldnld.apple.com
-+.updates.cdn-apple.com
-+.updates-http.cdn-apple.com
-+.oscdn.apple.com
-+.swcdn.apple.com
-+.adcdownload.apple.com
-EOF
-cp "$APPSTORE_SRC" "$QX/meta/domain/appstore.list"
-sed 's/^+\././' "$APPSTORE_SRC" > "$WORKDIR/appstore-mihomo.txt"
-"$MH" convert-ruleset domain text "$WORKDIR/appstore-mihomo.txt" "$QX/meta/domain/appstore.mrs"
-sed 's/^+\./DOMAIN-SUFFIX,/' "$APPSTORE_SRC" > "$QX/surge/appstore.list"
-python3 - "$APPSTORE_SRC" "$WORKDIR/appstore-singbox.json" "$QX/egern/appstore.yaml" <<'PY'
+# Apple is reduced to two categories:
+#   apple     - Rabbit-Spec Apple rules, used for international Apple and App Store downloads
+#   apple-cn  - QuixoticHearts China Apple rules minus download CDN domains, used for direct access
+APPLE_BUILD="$WORKDIR/apple-build"
+mkdir -p "$APPLE_BUILD"
+python3 - "$WORKDIR/rabbit-apple.yaml" "$QX_SRC/surge/apple-cn.list" "$APPLE_BUILD" <<'PY'
 import json
 import sys
 from pathlib import Path
 
-domains = [line.strip()[2:] for line in Path(sys.argv[1]).read_text().splitlines() if line.strip().startswith("+.")]
-rules = {"version": 1, "rules": [{"domain_suffix": domains}]}
-Path(sys.argv[2]).write_text(json.dumps(rules, separators=(",", ":")))
-lines = ["domain_suffix_set:"] + ["- " + json.dumps(d) for d in domains]
-Path(sys.argv[3]).write_text("\n".join(lines) + "\n")
+rabbit = Path(sys.argv[1])
+apple_cn_file = Path(sys.argv[2])
+out = Path(sys.argv[3])
+
+def parse_rabbit(path):
+    exact, suffix = set(), set()
+    for raw in path.read_text().splitlines():
+        line = raw.strip()
+        if not line.startswith("- "):
+            continue
+        parts = line[2:].split(",")
+        if len(parts) < 2:
+            continue
+        kind, value = parts[0].strip(), parts[1].strip().lower()
+        if kind == "DOMAIN":
+            exact.add(value)
+        elif kind == "DOMAIN-SUFFIX":
+            suffix.add(value)
+    return exact, suffix
+
+def parse_surge(path):
+    exact, suffix = set(), set()
+    for raw in path.read_text().splitlines():
+        line = raw.strip()
+        if not line or line.startswith("#"):
+            continue
+        parts = line.split(",")
+        if len(parts) < 2:
+            continue
+        if parts[0] == "DOMAIN":
+            exact.add(parts[1].strip().lower())
+        elif parts[0] == "DOMAIN-SUFFIX":
+            suffix.add(parts[1].strip().lower())
+    return exact, suffix
+
+apple_exact, apple_suffix = parse_rabbit(rabbit)
+cn_exact, cn_suffix = parse_surge(apple_cn_file)
+
+# Download/storefront CDN domains belong to apple (proxy), not apple-cn (direct).
+exclude_suffixes = ("aaplimg.com", "cdn-apple.com", "mzstatic.com", "itunes.com", "appstore.com")
+exclude_exact = {
+    "apps.apple.com",
+    "itunes.apple.com",
+    "amp-api.media.apple.com",
+    "appldnld.apple.com",
+    "oscdn.apple.com",
+    "swcdn.apple.com",
+    "adcdownload.apple.com",
+}
+
+def is_download_domain(value):
+    if value in exclude_exact:
+        return True
+    return any(value == s or value.endswith("." + s) for s in exclude_suffixes)
+
+cn_exact = {v for v in cn_exact if not is_download_domain(v)}
+cn_suffix = {v for v in cn_suffix if not is_download_domain(v)}
+
+def emit(name, exact, suffix):
+    exact, suffix = sorted(exact), sorted(suffix)
+    (out / (name + ".list")).write_text("\n".join(["+." + v for v in suffix] + exact) + "\n")
+    (out / (name + ".mihomo.txt")).write_text("\n".join(["." + v for v in suffix] + exact) + "\n")
+    (out / (name + ".surge.list")).write_text("\n".join(["DOMAIN-SUFFIX," + v for v in suffix] + ["DOMAIN," + v for v in exact]) + "\n")
+    sb_rules = {}
+    if exact:
+        sb_rules["domain"] = exact
+    if suffix:
+        sb_rules["domain_suffix"] = suffix
+    (out / (name + ".json")).write_text(json.dumps({"version": 1, "rules": [sb_rules]}, separators=(",", ":")))
+    lines = []
+    if exact:
+        lines.append("domain_set:")
+        lines.extend("- " + json.dumps(v) for v in exact)
+    if suffix:
+        lines.append("domain_suffix_set:")
+        lines.extend("- " + json.dumps(v) for v in suffix)
+    (out / (name + ".yaml")).write_text("\n".join(lines) + "\n")
+
+emit("apple", apple_exact, apple_suffix)
+emit("apple-cn", cn_exact, cn_suffix)
 PY
-"$SB" rule-set compile -o "$QX/singbox/version5/appstore.srs" "$WORKDIR/appstore-singbox.json"
+for name in apple apple-cn; do
+  cp "$APPLE_BUILD/$name.list" "$QX/meta/domain/$name.list"
+  "$MH" convert-ruleset domain text "$APPLE_BUILD/$name.mihomo.txt" "$QX/meta/domain/$name.mrs"
+  cp "$APPLE_BUILD/$name.surge.list" "$QX/surge/$name.list"
+  "$SB" rule-set compile -o "$QX/singbox/version5/$name.srs" "$APPLE_BUILD/$name.json"
+  cp "$APPLE_BUILD/$name.yaml" "$QX/egern/$name.yaml"
+done
 
 rm -rf egern honk mihomo sing-box surge
 mkdir -p honk \
@@ -441,7 +506,7 @@ singbox_names = sorted(p.stem for p in (root / 'sing-box' / 'version5').glob('*.
 lines = [
     '# RULES',
     '',
-    'The published set is intentionally curated. QuixoticHeart/rule-set is primary; a small MetaCubeX set supplies category-ads-all, category-media, category-porn, telegram, and cloudflare. `appstore` is a dedicated App Store download CDN category; `cn`, `cncidr`/`cnip`, and `proxy` retain the existing generated sources.',
+    'The published set is intentionally curated. QuixoticHeart/rule-set is primary; a small MetaCubeX set supplies category-ads-all, category-media, category-porn, telegram, and cloudflare. `apple` comes from Rabbit-Spec Apple rules and `apple-cn` is the China Apple subset; `cn`, `cncidr`/`cnip`, and `proxy` retain the existing generated sources.',
     '- Merge order: current exceptions > QuixoticHeart > curated MetaCubeX supplement.',
     '- GeoIP is limited to CN, Telegram, private, and common proxied/media categories.',
     '',
