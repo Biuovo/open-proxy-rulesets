@@ -154,6 +154,9 @@ exclude_exact = {
     "oscdn.apple.com",
     "swcdn.apple.com",
     "adcdownload.apple.com",
+    "adcdownload.apple.com.akadns.net",
+    "oscdn.origin-apple.com.akadns.net",
+    "updates-http.cdn-apple.com.akadns.net",
 }
 
 def is_download_domain(value):
