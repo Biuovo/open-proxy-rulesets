@@ -95,6 +95,41 @@ for n in $GEOSITE_KEEP $GEOIP_KEEP; do
   done
 done
 
+# Dedicated App Store / Apple download CDN category. Route this through a proxy if direct downloads are slow.
+APPSTORE_SRC="$WORKDIR/appstore-domains.txt"
+cat > "$APPSTORE_SRC" <<'EOF'
++.aaplimg.com
++.cdn-apple.com
++.mzstatic.com
++.itunes.com
++.appstore.com
++.apps.apple.com
++.itunes.apple.com
++.amp-api.media.apple.com
++.appldnld.apple.com
++.updates.cdn-apple.com
++.updates-http.cdn-apple.com
++.oscdn.apple.com
++.swcdn.apple.com
++.adcdownload.apple.com
+EOF
+cp "$APPSTORE_SRC" "$QX/meta/domain/appstore.list"
+sed 's/^+\././' "$APPSTORE_SRC" > "$WORKDIR/appstore-mihomo.txt"
+"$MH" convert-ruleset domain text "$WORKDIR/appstore-mihomo.txt" "$QX/meta/domain/appstore.mrs"
+sed 's/^+\./DOMAIN-SUFFIX,/' "$APPSTORE_SRC" > "$QX/surge/appstore.list"
+python3 - "$APPSTORE_SRC" "$WORKDIR/appstore-singbox.json" "$QX/egern/appstore.yaml" <<'PY'
+import json
+import sys
+from pathlib import Path
+
+domains = [line.strip()[2:] for line in Path(sys.argv[1]).read_text().splitlines() if line.strip().startswith("+.")]
+rules = {"version": 1, "rules": [{"domain_suffix": domains}]}
+Path(sys.argv[2]).write_text(json.dumps(rules, separators=(",", ":")))
+lines = ["domain_suffix_set:"] + ["- " + json.dumps(d) for d in domains]
+Path(sys.argv[3]).write_text("\n".join(lines) + "\n")
+PY
+"$SB" rule-set compile -o "$QX/singbox/version5/appstore.srs" "$WORKDIR/appstore-singbox.json"
+
 rm -rf egern honk mihomo sing-box surge
 mkdir -p honk \
   egern \
@@ -406,7 +441,7 @@ singbox_names = sorted(p.stem for p in (root / 'sing-box' / 'version5').glob('*.
 lines = [
     '# RULES',
     '',
-    'The published set is intentionally curated. QuixoticHeart/rule-set is primary; a small MetaCubeX set supplies category-ads-all, category-media, category-porn, telegram, and cloudflare. `cn`, `cncidr`/`cnip`, and `proxy` retain the existing generated sources.',
+    'The published set is intentionally curated. QuixoticHeart/rule-set is primary; a small MetaCubeX set supplies category-ads-all, category-media, category-porn, telegram, and cloudflare. `appstore` is a dedicated App Store download CDN category; `cn`, `cncidr`/`cnip`, and `proxy` retain the existing generated sources.',
     '- Merge order: current exceptions > QuixoticHeart > curated MetaCubeX supplement.',
     '- GeoIP is limited to CN, Telegram, private, and common proxied/media categories.',
     '',
