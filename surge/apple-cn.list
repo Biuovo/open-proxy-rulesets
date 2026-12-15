@@ -1,4 +1,3 @@
-DOMAIN-SUFFIX,adcdownload.apple.com.akadns.net
 DOMAIN-SUFFIX,apple.com.cn
 DOMAIN-SUFFIX,cdn-cn1.apple-mapkit.com
 DOMAIN-SUFFIX,cdn-cn2.apple-mapkit.com
@@ -84,7 +83,6 @@ DOMAIN-SUFFIX,mesu.apple.com
 DOMAIN-SUFFIX,music.apple.com
 DOMAIN-SUFFIX,ocsp.apple.com
 DOMAIN-SUFFIX,ocsp2.apple.com
-DOMAIN-SUFFIX,oscdn.origin-apple.com.akadns.net
 DOMAIN-SUFFIX,pancake.apple.com
 DOMAIN-SUFFIX,pba0.apple.com
 DOMAIN-SUFFIX,probe.siri.apple.com
@@ -113,7 +111,6 @@ DOMAIN-SUFFIX,swscan-cdn.apple.com.akadns.net
 DOMAIN-SUFFIX,swscan.apple.com
 DOMAIN-SUFFIX,sylvan.apple.com
 DOMAIN-SUFFIX,tj-pod1-smp-device.apple.com
-DOMAIN-SUFFIX,updates-http.cdn-apple.com.akadns.net
 DOMAIN-SUFFIX,valid.apple.com
 DOMAIN-SUFFIX,valid.origin-apple.com.akadns.net
 DOMAIN-SUFFIX,weather-data.apple.com

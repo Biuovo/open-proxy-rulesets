@@ -3,7 +3,6 @@ domain_set:
 - "api.smoot.apple.cn"
 - "appleintelligencefeedback.care.apple.com"
 domain_suffix_set:
-- "adcdownload.apple.com.akadns.net"
 - "apple.com.cn"
 - "cdn-cn1.apple-mapkit.com"
 - "cdn-cn2.apple-mapkit.com"
@@ -89,7 +88,6 @@ domain_suffix_set:
 - "music.apple.com"
 - "ocsp.apple.com"
 - "ocsp2.apple.com"
-- "oscdn.origin-apple.com.akadns.net"
 - "pancake.apple.com"
 - "pba0.apple.com"
 - "probe.siri.apple.com"
@@ -118,7 +116,6 @@ domain_suffix_set:
 - "swscan.apple.com"
 - "sylvan.apple.com"
 - "tj-pod1-smp-device.apple.com"
-- "updates-http.cdn-apple.com.akadns.net"
 - "valid.apple.com"
 - "valid.origin-apple.com.akadns.net"
 - "weather-data.apple.com"
