@@ -8,7 +8,6 @@ DOMAIN-SUFFIX,diandianlife.top
 DOMAIN-SUFFIX,douban.com
 DOMAIN-SUFFIX,douban.fm
 DOMAIN-SUFFIX,doubanio.com
-DOMAIN-SUFFIX,fengkongcloud.com
 DOMAIN-SUFFIX,krcom.cn
 DOMAIN-SUFFIX,laiyagushi.com
 DOMAIN-SUFFIX,nga.cn
@@ -52,9 +51,3 @@ DOMAIN-SUFFIX,xiaohongshu.com
 DOMAIN-SUFFIX,xn--9krt00a
 DOMAIN-SUFFIX,zhihu.com
 DOMAIN-SUFFIX,zhimg.com
-DOMAIN-KEYWORD,weibo
-IP-CIDR,103.41.167.226/32,no-resolve
-IP-CIDR,103.41.167.234/31,no-resolve
-IP-CIDR,103.41.167.236/32,no-resolve
-IP-CIDR,118.89.204.198/32,no-resolve
-IP-CIDR6,2402:4e00:1200:ed00:0:9089:6dac:96b6/128,no-resolve

@@ -13,7 +13,6 @@
         "douban.com",
         "douban.fm",
         "doubanio.com",
-        "fengkongcloud.com",
         "krcom.cn",
         "laiyagushi.com",
         "nga.cn",
@@ -57,16 +56,6 @@
         "xn--9krt00a",
         "zhihu.com",
         "zhimg.com"
-      ],
-      "domain_keyword": [
-        "weibo"
-      ],
-      "ip_cidr": [
-        "103.41.167.226/32",
-        "103.41.167.234/31",
-        "103.41.167.236/32",
-        "118.89.204.198/32",
-        "2402:4e00:1200:ed00:0:9089:6dac:96b6/128"
       ]
     }
   ]

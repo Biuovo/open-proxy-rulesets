@@ -1,3 +1,4 @@
+DOMAIN,alibaba.cdn.steampipe.steamcontent.com
 DOMAIN,blzdist-d3.necdn.leihuo.netease.com
 DOMAIN,blzdist-di.necdn.leihuo.netease.com
 DOMAIN,blzdist-hs.necdn.leihuo.netease.com
@@ -5,12 +6,10 @@ DOMAIN,blzdist-ow.necdn.leihuo.netease.com
 DOMAIN,blzdist-phx.necdn.leihuo.netease.com
 DOMAIN,blzdist-wow.necdn.leihuo.netease.com
 DOMAIN,dl.delivery.mp.microsoft.com
-DOMAIN,dl.steam.ksyna.com
 DOMAIN,epicgames-download1-1251447533.file.myqcloud.com
 DOMAIN,gog.qtlglb.com
 DOMAIN,lv.queniujq.cn
 DOMAIN,st-bak.viv.wanwang.space
-DOMAIN,steampipe.steamcontent.tnkjmec.com
 DOMAIN,tlu.dl.delivery.mp.microsoft.com
 DOMAIN,trts.baishancdnx.cn
 DOMAIN,ubisoftconnect.eo-edgefunctions7.com
@@ -25,7 +24,6 @@ DOMAIN-SUFFIX,bluearchive-cn.com
 DOMAIN-SUFFIX,bohejiasuqi.com
 DOMAIN-SUFFIX,ccspeed.cn
 DOMAIN-SUFFIX,client-update.queniuqe.com
-DOMAIN-SUFFIX,cm.steampowered.com
 DOMAIN-SUFFIX,csgo.com.cn
 DOMAIN-SUFFIX,csgo.wmsj.cn
 DOMAIN-SUFFIX,dl.steam.clngaa.com
@@ -68,7 +66,6 @@ DOMAIN-SUFFIX,nintendoswitch.com.cn
 DOMAIN-SUFFIX,nn.com
 DOMAIN-SUFFIX,nnbooster.com
 DOMAIN-SUFFIX,oojsq.com
-DOMAIN-SUFFIX,pdl.wow.battlenet.com.cn
 DOMAIN-SUFFIX,qiyou.cn
 DOMAIN-SUFFIX,rmbgame.net
 DOMAIN-SUFFIX,st.dl.bscstorage.net
@@ -76,7 +73,6 @@ DOMAIN-SUFFIX,st.dl.eccdnx.com
 DOMAIN-SUFFIX,st.dl.pinyuncloud.com
 DOMAIN-SUFFIX,steam302.xyz
 DOMAIN-SUFFIX,steamchina.com
-DOMAIN-SUFFIX,steamcontent.com
 DOMAIN-SUFFIX,steampowered.com.8686c.com
 DOMAIN-SUFFIX,steampp.net
 DOMAIN-SUFFIX,steamserver.net

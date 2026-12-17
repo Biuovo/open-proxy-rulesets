@@ -1,3 +1,8 @@
+domain_set:
+- disney.my.sentry.io
+- disneyplus.com.ssl.sc.omtrdc.net
+- espn.hb.omtrdc.net
+- espndotcom.tt.omtrdc.net
 domain_suffix_set:
 - 112263.com
 - 20thcenturystudios.com
@@ -7,20 +12,13 @@ domain_suffix_set:
 - abc-studios.com
 - abc.com
 - abcnews.com
-- abcnews.edgesuite.net
-- adobedtm.com
 - adventuresbydisney.com
 - babble.com
 - babyzone.com
-- bam.nr-data.net
 - bamgrid.com
 - bamtech.net
 - beautyandthebeastmusical.co.uk
-- braze.com
 - callhulu.com
-- cdn.optimizely.com
-- conviva.com
-- d9.flashtalking.com
 - detpress.com
 - dilcdn.com
 - disney-asia.com
@@ -47,7 +45,6 @@ domain_suffix_set:
 - disney.com.tw
 - disney.cz
 - disney.de
-- disney.demdex.net
 - disney.dk
 - disney.es
 - disney.fi
@@ -59,7 +56,6 @@ domain_suffix_set:
 - disney.io
 - disney.it
 - disney.my
-- disney.my.sentry.io
 - disney.nl
 - disney.no
 - disney.ph
@@ -108,7 +104,6 @@ domain_suffix_set:
 - disneypeoplesurveys.com
 - disneyplus.bn5x.net
 - disneyplus.com
-- disneyplus.com.ssl.sc.omtrdc.net
 - disneyprivacycenter.com
 - disneyredirects.com
 - disneysrivieraresort.com
@@ -120,21 +115,16 @@ domain_suffix_set:
 - disneyturkiye.com.tr
 - disneytvajobs.com
 - disneyworld-go.com
-- dlp-media.com
 - dmed.technology
-- dssedge.com
 - dssott.com
 - dtci.co
 - dtci.technology
 - edgedatg.com
 - espn.co.uk
 - espn.com
-- espn.hb.omtrdc.net
 - espn.net
 - espncdn.com
-- espndotcom.tt.omtrdc.net
 - espnqa.com
-- execute-api.us-east-1.amazonaws.com
 - findyourlimits.com
 - freeform.com
 - freehulu.com
@@ -184,7 +174,6 @@ domain_suffix_set:
 - hulutv.com
 - huluusa.com
 - joinmaidez.com
-- js-agent.newrelic.com
 - lucasfilm.com
 - marvel.com
 - marvel10thanniversary.com

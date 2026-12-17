@@ -8,9 +8,12 @@ domain_set:
 - miwifi.com
 - oasisauth.h3c.com
 - router.asus.com
+- routerlogin.com
 - setmeup.arubanetworks.com
+- tplogin.cn
 - www.asusrouter.com
 - www.miwifi.com
+- www.routerlogin.com
 domain_suffix_set:
 - 1.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.ip6.arpa
 - 10.in-addr.arpa
@@ -105,7 +108,6 @@ domain_suffix_set:
 - 98.100.in-addr.arpa
 - 99.100.in-addr.arpa
 - a.e.f.ip6.arpa
-- acl4.ssr
 - b.e.f.ip6.arpa
 - d.f.ip6.arpa
 - example
@@ -122,18 +124,14 @@ domain_suffix_set:
 - localhost.ptlogin2.qq.com
 - localhost.sec.qq.com
 - my.router
-- p.to
 - peiluyou.com
 - phicomm.me
 - plex.direct
 - router.ctc
-- routerlogin.com
 - tendawifi.com
 - test
 - tplinkwifi.net
-- tplogin.cn
 - ts.net
-- wifi.cmcc
 - zte.home
 domain_regex_set:
 - ^[a-z]([a-z0-9-]{0,61}[a-z0-9])?$

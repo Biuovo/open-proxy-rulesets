@@ -228,6 +228,7 @@ domain_suffix_set:
 - openai.com.cdn.cloudflare.net
 - openai.org
 - openaiapi-site.azureedge.net
+- openaifoundation.org
 - openaimerge.com
 - openart.ai
 - openclaw.ai
@@ -254,6 +255,7 @@ domain_suffix_set:
 - spicywriter.com
 - stitch.withgoogle.com
 - syntx.ai
+- tabbit.ai
 - talkai.info
 - tapnow.ai
 - themeforest.net

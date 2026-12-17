@@ -3,7 +3,6 @@
   "rules": [
     {
       "domain_suffix": [
-        "amemv.com",
         "bdxiguavod.com",
         "bytecdn.cn",
         "bytecdntp.com",
@@ -45,12 +44,8 @@
         "idouyinvod.com",
         "iesdouyin.com",
         "iesdouyin.net",
-        "ixigua.com",
-        "ixiguavideo.com",
         "ndcpp.com",
         "pstatp.com",
-        "snssdk.com",
-        "toutiao.com",
         "zijiecdn.com",
         "zijiecdn.net",
         "zjcdn.com"
