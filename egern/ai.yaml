@@ -83,6 +83,7 @@ domain_suffix_set:
 - artificialanalysis.ai
 - auth0.com
 - bard.google.com
+- bolt.new
 - byteoversea.com
 - cerebras.ai
 - chat.com
@@ -194,6 +195,9 @@ domain_suffix_set:
 - liveperson.net
 - llama.com
 - lmstudio.ai
+- lovable.app
+- lovable.dev
+- lovableproject.com
 - lovart.ai
 - lpsnmedia.net
 - magnific.com
@@ -253,6 +257,8 @@ domain_suffix_set:
 - sora.com
 - spicywriter.com
 - stitch.withgoogle.com
+- suno.ai
+- suno.com
 - syntx.ai
 - tabbit.ai
 - talkai.info
@@ -262,6 +268,8 @@ domain_suffix_set:
 - tripo3d.ai
 - typesafe.ai
 - undetectable.ai
+- v0.app
+- v0.dev
 - vibes.ai
 - windsurf.build
 - windsurf.com
