@@ -138,7 +138,6 @@ domain_suffix_set:
 - chainid.network
 - chippay.com
 - clearpool.finance
-- cloudbet.com
 - coin.dance
 - coinalyze.net
 - coinbase.com
@@ -382,7 +381,6 @@ domain_suffix_set:
 - tradeblock.com
 - traderjoexyz.com
 - tradingview.com
-- transferwise.com
 - trezor.io
 - tronlink.org
 - tronscan.org
@@ -400,12 +398,10 @@ domain_suffix_set:
 - wbtc.network
 - web3modal.org
 - wintermute.com
-- wise.com
 - wisecoin.com
 - wiseid.com
 - wisekey.com
 - wisekey.com.hk
-- wmtransfer.com
 - wsot2022.com
 - wynd.network
 - wyndlabs.ai
