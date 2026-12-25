@@ -23,6 +23,7 @@
       ],
       "domain_suffix": [
         "1drv.com",
+        "1drv.ms",
         "21vbc.com",
         "21vbluecloud.com",
         "21vbluecloud.net",
@@ -494,9 +495,12 @@
         "office365tw.com",
         "officeplus.cn",
         "officewebapps.cn",
-        "onedrive",
+        "onedrive.co",
+        "onedrive.co.uk",
         "onedrive.com",
-        "onedriveupdater",
+        "onedrive.eu",
+        "onedrive.net",
+        "onedrive.org",
         "onenote.com",
         "onenote.net",
         "onestore.ms",
@@ -557,7 +561,6 @@
         "sovcloud-usercontent.cn",
         "sovcloud.cn",
         "spo-msedge.net",
-        "spoprod-a.akamaihd.net",
         "sprinklesapp.com",
         "sqlserveronlinux.com",
         "staffhub.ms",
@@ -644,11 +647,6 @@
         "xboxstudios.com",
         "xbx.lv",
         "yammer.com"
-      ],
-      "domain_keyword": [
-        "1drv",
-        "onedrive",
-        "skydrive"
       ]
     }
   ]
