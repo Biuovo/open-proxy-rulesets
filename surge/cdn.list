@@ -214,6 +214,7 @@ DOMAIN,assets.cloudpilot.ai
 DOMAIN,assets.cmcmarkets.com
 DOMAIN,assets.codeguru.com
 DOMAIN,assets.codepen.io
+DOMAIN,assets.coderabbit.ai
 DOMAIN,assets.coinbase.com
 DOMAIN,assets.coingecko.com
 DOMAIN,assets.context.ly
@@ -2784,6 +2785,7 @@ DOMAIN,media.infosec.exchange
 DOMAIN,media.inhumanity.com
 DOMAIN,media.invisioncic.com
 DOMAIN,media.istockphoto.com
+DOMAIN,media.jewelfeed.com
 DOMAIN,media.karousell.com
 DOMAIN,media.kit.com
 DOMAIN,media.lantern.io
@@ -3247,7 +3249,6 @@ DOMAIN,mirrors-ubuntu.behostings.com
 DOMAIN,mirrors.accretive-networks.net
 DOMAIN,mirrors.advancedhosters.com
 DOMAIN,mirrors.ae-online.de
-DOMAIN,mirrors.aliyun.com
 DOMAIN,mirrors.arpnetworks.com
 DOMAIN,mirrors.asnet.am
 DOMAIN,mirrors.atlas.net.co
@@ -5332,6 +5333,7 @@ DOMAIN-SUFFIX,edgestorewebcdn.azureedge.net
 DOMAIN-SUFFIX,edgesuite.net
 DOMAIN-SUFFIX,eggjs.org
 DOMAIN-SUFFIX,ehgt.org
+DOMAIN-SUFFIX,elfsightcdn.com
 DOMAIN-SUFFIX,els-cdn.com
 DOMAIN-SUFFIX,embedgram.com
 DOMAIN-SUFFIX,emotivecdn.io
