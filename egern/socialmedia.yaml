@@ -9,6 +9,7 @@ domain_set:
 - hammerandchisel.ssl.zendesk.com
 - licdn.cn.cdn20.com
 - linkedin.sc.omtrdc.net
+- o30969.ingest.us.sentry.io
 domain_suffix_set:
 - 9ineverse.com
 - aboutfacebook.com
