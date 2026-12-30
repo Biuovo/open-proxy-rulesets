@@ -2,6 +2,9 @@
   "version": 5,
   "rules": [
     {
+      "domain": [
+        "d1mgq2hv32qvw2.cloudfront.net"
+      ],
       "domain_suffix": [
         "beforeigners.com",
         "brightline.tv",
