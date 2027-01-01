@@ -1898,7 +1898,6 @@ domain_set:
 - ftp-nyc.osuosl.org
 - ftp-osl.osuosl.org
 - ftp-stud.hs-esslingen.de
-- ftp.acc.umu.se
 - ftp.agdsn.de
 - ftp.agh.edu.pl
 - ftp.aha.ru
@@ -4705,6 +4704,7 @@ domain_set:
 - waitlisted.co
 - wall-ui-cdn.p.aws.economist.com
 - wandi-6402.kxcdn.com
+- watch.tableplus.com
 - wcpstatic.microsoft.com
 - wctour-images.worldchess.com
 - weather.istatmenus.app
@@ -5441,6 +5441,7 @@ domain_suffix_set:
 - fsvod1.com
 - ftcdn.net
 - ftp-master.debian.org
+- ftp.acc.umu.se
 - ftp.debian.org
 - ftp2.de.debian.org
 - futurecdn.net
